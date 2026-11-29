@@ -39,9 +39,11 @@
 
 .login__input {
     font-family: var(--font-main);
-    background-color: blanchedalmond;
+    background-color: var(--light-bg);
     border: 3px solid var(--main-color);
     border-radius: 10px;
+    width: 85%;
+    max-width: 400px;
     padding: 10px;
     margin: 20px;
     color: var(--secondary-color);
@@ -76,3 +78,5 @@
     margin-top: auto;
     margin-bottom: 50px;
 }
+
+/* add media queries and hover/focus colors*/
