@@ -181,6 +181,10 @@
     background-color: #8e5bbd;
 }
 
+.game__time--low {
+    color: #ff6b6b;
+}
+
 .game__message {
     color: blanchedalmond;
 }

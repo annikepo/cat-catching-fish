@@ -18,6 +18,7 @@ function App() {
 
     /* Result of the last game */
     const [lastScore, setLastScore] = useState(0);
+    const [endReason, setEndReason] = useState("");
     const [isNewBest, setIsNewBest] = useState(false);
 
     if (!user) {
@@ -25,7 +26,8 @@ function App() {
     }
 
     /* Called by FishCatCanvas when the game ends */
-    const handleGameOver = (score) => {
+    const handleGameOver = (score, reason) => {
+        setEndReason(reason);
         setIsNewBest(saveScore(user.username, difficulty, score));
         setLastScore(score);
         setScreen("gameOver");
@@ -80,6 +82,8 @@ function App() {
                             <span className="menu__dot" /> Catch the fish: +1
                             <br />
                             <span className="menu__dot menu__dot--catnip" /> Catnip or a missed fish: -1 life
+                            <br />
+                            You have 60 seconds and 3 lives
                         </p>
 
                         <button type="button" className="button" onClick={() => setScreen("playing")}>
@@ -94,7 +98,7 @@ function App() {
                 {/* Game over */}
                 {screen === "gameOver" && (
                     <section className="menu">
-                        <h2 className="menu__title">Game over</h2>
+                        <h2 className="menu__title">{endReason}</h2>
                         <p className="menu__score">You caught {lastScore} fish</p>
                         <p>Level: {LEVELS[difficulty].name}</p>
 

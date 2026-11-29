@@ -7,6 +7,7 @@ const CAT_WIDTH = 18; // how wide the cat is
 const CAT_STEP = 4; // how far the cat moves per key press
 const CATCH_LINE = 84; // a fish this far down can land in the cat
 const START_LIVES = 3;
+const GAME_SECONDS = 60; // how long one game lasts
 
 /* Start values for a new game */
 const startGame = {
@@ -14,8 +15,14 @@ const startGame = {
     fish: [],
     score: 0,
     lives: START_LIVES,
+    timeLeft: GAME_SECONDS,
     message: "",
     nextId: 1,
+};
+
+/* The game is over when the time runs out or the cat has no lives left */
+const isGameOver = (game) => {
+    return game.lives <= 0 || game.timeLeft <= 0;
 };
 
 /* Move the cat left (-1) or right (1) */
@@ -30,6 +37,10 @@ const moveCat = (game, direction) => {
 
 /* Add a new fish (or sometimes catnip) at a random spot at the top */
 const addFish = (game, level) => {
+    if (isGameOver(game)) {
+        return game;
+    }
+
     const isCatnip = Math.random() < level.catnipChance;
 
     const newFish = {
@@ -45,7 +56,7 @@ const addFish = (game, level) => {
 /* Move every fish down one step and check if the cat caught it */
 const moveFish = (game, level) => {
     // Stop everything when the game is over
-    if (game.lives <= 0) {
+    if (isGameOver(game)) {
         return game;
     }
 
@@ -110,6 +121,21 @@ function FishCatCanvas({ difficulty, onGameOver }) {
         return () => clearInterval(dropTimer);
     }, [level]);
 
+    /* Count down one second at a time */
+    useEffect(() => {
+        const clockTimer = setInterval(() => {
+            setGame((current) => {
+                if (isGameOver(current)) {
+                    return current;
+                }
+
+                return { ...current, timeLeft: current.timeLeft - 1 };
+            });
+        }, 1000);
+
+        return () => clearInterval(clockTimer);
+    }, []);
+
     /* Arrow keys (or A / D) move the cat */
     useEffect(() => {
         const handleKeyDown = (event) => {
@@ -129,19 +155,24 @@ function FishCatCanvas({ difficulty, onGameOver }) {
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, []);
 
-    /* Tell App when the cat is out of lives */
+    /* Tell App when the game is over, and why */
     useEffect(() => {
         if (game.lives <= 0) {
-            onGameOver(game.score);
+            onGameOver(game.score, "Out of lives!");
+        } else if (game.timeLeft <= 0) {
+            onGameOver(game.score, "Time's up!");
         }
-    }, [game.lives, game.score, onGameOver]);
+    }, [game.lives, game.timeLeft, game.score, onGameOver]);
 
     return (
         <div className="game">
-            {/* Score, message and lives */}
+            {/* Score, time, message and lives */}
             <div className="game__info">
                 <span>
                     {level.name} · Score: {game.score}
+                </span>
+                <span className={game.timeLeft <= 10 ? "game__time game__time--low" : "game__time"}>
+                    {game.timeLeft}s
                 </span>
                 <span className="game__message">{game.message}</span>
                 <span>Lives: {"❤".repeat(Math.max(game.lives, 0))}</span>
