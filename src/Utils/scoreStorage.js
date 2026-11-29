@@ -31,3 +31,17 @@ export const saveScore = (username, level, score) => {
 
     return false;
 };
+
+/* Get the top 5 players on one level, highest score first */
+export const getLeaderboard = (level) => {
+    const scores = getScores(level);
+    const players = [];
+
+    for (const username in scores) {
+        players.push({ username: username, score: scores[username] });
+    }
+
+    players.sort((a, b) => b.score - a.score);
+
+    return players.slice(0, 5);
+};

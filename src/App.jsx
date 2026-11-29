@@ -1,6 +1,7 @@
 import { useState } from "react";
 import LoginScreen from "./components/LoginScreen";
 import FishCatCanvas from "./components/FishCatCanvas";
+import LeaderboardModal from "./components/LeaderboardModal";
 import { getCurrentUser, logOut } from "./Utils/localStorageAuth";
 import { getBestScore, saveScore } from "./Utils/scoreStorage";
 import { LEVELS } from "./Utils/gameLevels";
@@ -20,6 +21,9 @@ function App() {
     const [lastScore, setLastScore] = useState(0);
     const [endReason, setEndReason] = useState("");
     const [isNewBest, setIsNewBest] = useState(false);
+
+    /* Leaderboard popup open or closed */
+    const [showLeaderboard, setShowLeaderboard] = useState(false);
 
     if (!user) {
         return <LoginScreen setUser={setUser} />;
@@ -86,9 +90,14 @@ function App() {
                             You have 60 seconds and 3 lives
                         </p>
 
-                        <button type="button" className="button" onClick={() => setScreen("playing")}>
-                            Start game
-                        </button>
+                        <div className="menu__buttons">
+                            <button type="button" className="button" onClick={() => setScreen("playing")}>
+                                Start game
+                            </button>
+                            <button type="button" className="button" onClick={() => setShowLeaderboard(true)}>
+                                Leaderboard
+                            </button>
+                        </div>
                     </section>
                 )}
 
@@ -111,10 +120,18 @@ function App() {
                             <button type="button" className="button" onClick={() => setScreen("menu")}>
                                 Menu
                             </button>
+                            <button type="button" className="button" onClick={() => setShowLeaderboard(true)}>
+                                Leaderboard
+                            </button>
                         </div>
                     </section>
                 )}
             </main>
+
+            {/* Leaderboard popup */}
+            {showLeaderboard && (
+                <LeaderboardModal difficulty={difficulty} onClose={() => setShowLeaderboard(false)} />
+            )}
         </div>
     );
 }
