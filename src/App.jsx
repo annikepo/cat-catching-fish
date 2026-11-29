@@ -3,6 +3,7 @@ import LoginScreen from "./components/LoginScreen";
 import FishCatCanvas from "./components/FishCatCanvas";
 import { getCurrentUser, logOut } from "./Utils/localStorageAuth";
 import { getBestScore, saveScore } from "./Utils/scoreStorage";
+import { LEVELS } from "./Utils/gameLevels";
 
 function App() {
 
@@ -11,6 +12,9 @@ function App() {
 
     /* Which screen to show: "menu", "playing" or "gameOver" */
     const [screen, setScreen] = useState("menu");
+
+    /* Chosen level: "easy", "medium" or "hard" */
+    const [difficulty, setDifficulty] = useState("easy");
 
     /* Result of the last game */
     const [lastScore, setLastScore] = useState(0);
@@ -22,7 +26,7 @@ function App() {
 
     /* Called by FishCatCanvas when the game ends */
     const handleGameOver = (score) => {
-        setIsNewBest(saveScore(user.username, score));
+        setIsNewBest(saveScore(user.username, difficulty, score));
         setLastScore(score);
         setScreen("gameOver");
     };
@@ -55,7 +59,22 @@ function App() {
                     <section className="menu">
                         <div className="menu__cat" />
                         <h2 className="menu__title">Welcome, {user.username}!</h2>
-                        <p>Your best score: {getBestScore(user.username)}</p>
+
+                        {/* Choose a level */}
+                        <div className="menu__levels">
+                            {Object.keys(LEVELS).map((key) => (
+                                <button
+                                    key={key}
+                                    type="button"
+                                    className={key === difficulty ? "menu__level menu__level--active" : "menu__level"}
+                                    onClick={() => setDifficulty(key)}
+                                >
+                                    {LEVELS[key].name}
+                                </button>
+                            ))}
+                        </div>
+
+                        <p>Your best on {LEVELS[difficulty].name}: {getBestScore(user.username, difficulty)}</p>
 
                         <p className="menu__rules">
                             <span className="menu__dot" /> Catch the fish: +1
@@ -70,13 +89,14 @@ function App() {
                 )}
 
                 {/* The game */}
-                {screen === "playing" && <FishCatCanvas onGameOver={handleGameOver} />}
+                {screen === "playing" && <FishCatCanvas difficulty={difficulty} onGameOver={handleGameOver} />}
 
                 {/* Game over */}
                 {screen === "gameOver" && (
                     <section className="menu">
                         <h2 className="menu__title">Game over</h2>
                         <p className="menu__score">You caught {lastScore} fish</p>
+                        <p>Level: {LEVELS[difficulty].name}</p>
 
                         {isNewBest && <p className="menu__highlight">New best score!</p>}
 

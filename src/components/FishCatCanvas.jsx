@@ -1,12 +1,12 @@
 /* Game component: blue circles (fish) fall into the orange half circle (cat) */
 import { useEffect, useState } from "react";
+import { LEVELS } from "../Utils/gameLevels";
 
 /* Game settings (all positions are in % of the game area) */
 const CAT_WIDTH = 18; // how wide the cat is
 const CAT_STEP = 4; // how far the cat moves per key press
 const CATCH_LINE = 84; // a fish this far down can land in the cat
 const START_LIVES = 3;
-const CATNIP_CHANCE = 0.25; // 1 in 4 falling things is catnip
 
 /* Start values for a new game */
 const startGame = {
@@ -29,8 +29,8 @@ const moveCat = (game, direction) => {
 };
 
 /* Add a new fish (or sometimes catnip) at a random spot at the top */
-const addFish = (game) => {
-    const isCatnip = Math.random() < CATNIP_CHANCE;
+const addFish = (game, level) => {
+    const isCatnip = Math.random() < level.catnipChance;
 
     const newFish = {
         id: game.nextId,
@@ -43,7 +43,7 @@ const addFish = (game) => {
 };
 
 /* Move every fish down one step and check if the cat caught it */
-const moveFish = (game) => {
+const moveFish = (game, level) => {
     // Stop everything when the game is over
     if (game.lives <= 0) {
         return game;
@@ -51,7 +51,9 @@ const moveFish = (game) => {
 
     let { score, lives, message } = game;
     const fishLeft = [];
-    const speed = 0.6;
+
+    // Fish fall faster as your score goes up
+    const speed = level.speed + score * 0.02;
 
     for (const fish of game.fish) {
         const newY = fish.y + speed;
@@ -82,28 +84,31 @@ const moveFish = (game) => {
     return { ...game, fish: fishLeft, score: score, lives: lives, message: message };
 };
 
-function FishCatCanvas({ onGameOver }) {
+function FishCatCanvas({ difficulty, onGameOver }) {
     /* Everything in the game lives in this one object */
     const [game, setGame] = useState(startGame);
+
+    /* Settings for the chosen level (easy, medium or hard) */
+    const level = LEVELS[difficulty];
 
     /* Move the fish every 20 milliseconds */
     useEffect(() => {
         const moveTimer = setInterval(() => {
-            setGame((current) => moveFish(current));
+            setGame((current) => moveFish(current, level));
         }, 20);
 
         // Stop the timer when the game closes
         return () => clearInterval(moveTimer);
-    }, []);
+    }, [level]);
 
-    /* Drop a new fish every second */
+    /* Drop a new fish every so often (faster on harder levels) */
     useEffect(() => {
         const dropTimer = setInterval(() => {
-            setGame((current) => addFish(current));
-        }, 1000);
+            setGame((current) => addFish(current, level));
+        }, level.dropEvery);
 
         return () => clearInterval(dropTimer);
-    }, []);
+    }, [level]);
 
     /* Arrow keys (or A / D) move the cat */
     useEffect(() => {
@@ -135,7 +140,9 @@ function FishCatCanvas({ onGameOver }) {
         <div className="game">
             {/* Score, message and lives */}
             <div className="game__info">
-                <span>Score: {game.score}</span>
+                <span>
+                    {level.name} · Score: {game.score}
+                </span>
                 <span className="game__message">{game.message}</span>
                 <span>Lives: {"❤".repeat(Math.max(game.lives, 0))}</span>
             </div>

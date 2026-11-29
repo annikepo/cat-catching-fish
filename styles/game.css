@@ -73,6 +73,24 @@
     font-size: 36px;
 }
 
+/* Level buttons: Easy, Medium, Hard */
+.menu__levels {
+    display: flex;
+    gap: 8px;
+}
+
+.menu__level {
+    padding: 8px 16px;
+    border: 3px solid var(--main-color);
+    border-radius: 10px;
+    font-family: var(--font-main);
+}
+
+.menu__level--active {
+    background-color: var(--main-color);
+    color: blanchedalmond;
+}
+
 .menu__rules {
     line-height: 2;
 }
