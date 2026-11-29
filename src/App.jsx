@@ -2,7 +2,6 @@ import { useState } from "react";
 import LoginScreen from "./components/LoginScreen";
 import FishCatCanvas from "./components/FishCatCanvas";
 import { getCurrentUser, logOut } from "./Utils/localStorageAuth";
-//import "./App.css";
 
 function App() {
 
@@ -26,32 +25,34 @@ function App() {
     return (
         <div className="app">
             {/* Top bar */}
-            <header className="app-header">
-                <h1>Purrfect Catch</h1>
-                <div>
-                    {user.username}{" "}
+            <header className="app__header">
+                <h1 className="app__title">Purrfect Catch</h1>
+                <div className="app__user">
+                    {user.username}
                     {screen !== "playing" && (
-                        <button type="button" className="secondary-button" onClick={handleLogOut}>
+                        <button type="button" className="button button--small" onClick={handleLogOut}>
                             Log out
                         </button>
                     )}
                 </div>
             </header>
 
-            {/* Start menu */}
-            {screen === "menu" && (
-                <div className="card">
-                    <div className="cat-icon" />
-                    <h2>Welcome, {user.username}!</h2>
+            <main className="app__main">
+                {/* Start menu */}
+                {screen === "menu" && (
+                    <section className="menu">
+                        <div className="menu__cat" />
+                        <h2 className="menu__title">Welcome, {user.username}!</h2>
 
-                    <button type="button" onClick={() => setScreen("playing")}>
-                        Start game
-                    </button>
-                </div>
-            )}
+                        <button type="button" className="button" onClick={() => setScreen("playing")}>
+                            Start game
+                        </button>
+                    </section>
+                )}
 
-            {/* The game */}
-            {screen === "playing" && <FishCatCanvas />}
+                {/* The game */}
+                {screen === "playing" && <FishCatCanvas />}
+            </main>
         </div>
     );
 }

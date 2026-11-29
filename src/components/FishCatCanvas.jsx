@@ -104,24 +104,24 @@ function FishCatCanvas() {
     return (
         <div className="game">
             {/* Score */}
-            <div className="game-info">
+            <div className="game__info">
                 <span>Score: {game.score}</span>
             </div>
 
             {/* The game area */}
-            <div className="game-area">
+            <div className="game__area">
                 {game.fish.map((fish) => (
                     <div
                         key={fish.id}
-                        className="fish"
+                        className="game__fish"
                         style={{ left: fish.x + "%", top: fish.y + "%" }}
                     />
                 ))}
 
-                <div className="cat" style={{ left: game.catX + "%" }} />
+                <div className="game__cat" style={{ left: game.catX + "%" }} />
             </div>
 
-            <p className="controls-hint">Use the arrow keys (or A / D) to move the cat</p>
+            <p className="game__hint">Use the arrow keys (or A / D) to move the cat</p>
         </div>
     );
 }
