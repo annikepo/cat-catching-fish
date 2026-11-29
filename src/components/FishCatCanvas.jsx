@@ -5,12 +5,16 @@ import { useEffect, useState } from "react";
 const CAT_WIDTH = 18; // how wide the cat is
 const CAT_STEP = 4; // how far the cat moves per key press
 const CATCH_LINE = 84; // a fish this far down can land in the cat
+const START_LIVES = 3;
+const CATNIP_CHANCE = 0.25; // 1 in 4 falling things is catnip
 
 /* Start values for a new game */
 const startGame = {
     catX: 50,
     fish: [],
     score: 0,
+    lives: START_LIVES,
+    message: "",
     nextId: 1,
 };
 
@@ -24,12 +28,15 @@ const moveCat = (game, direction) => {
     return { ...game, catX: catX };
 };
 
-/* Add a new fish at a random spot at the top */
+/* Add a new fish (or sometimes catnip) at a random spot at the top */
 const addFish = (game) => {
+    const isCatnip = Math.random() < CATNIP_CHANCE;
+
     const newFish = {
         id: game.nextId,
         x: 5 + Math.random() * 90,
         y: 0,
+        type: isCatnip ? "catnip" : "fish",
     };
 
     return { ...game, fish: [...game.fish, newFish], nextId: game.nextId + 1 };
@@ -37,7 +44,12 @@ const addFish = (game) => {
 
 /* Move every fish down one step and check if the cat caught it */
 const moveFish = (game) => {
-    let { score } = game;
+    // Stop everything when the game is over
+    if (game.lives <= 0) {
+        return game;
+    }
+
+    let { score, lives, message } = game;
     const fishLeft = [];
     const speed = 0.6;
 
@@ -49,17 +61,28 @@ const moveFish = (game) => {
         const isAtCatchLine = fish.y < CATCH_LINE && newY >= CATCH_LINE;
 
         if (isAboveCat && isAtCatchLine) {
-            score += 1;
-        } else if (newY <= 100) {
-            // Still falling
+            if (fish.type === "fish") {
+                score += 1;
+                message = "+1";
+            } else {
+                lives -= 1;
+                message = "Catnip! -1 life";
+            }
+        } else if (newY > 100) {
+            // Fell out of the bottom (only fish cost a life)
+            if (fish.type === "fish") {
+                lives -= 1;
+                message = "Missed!";
+            }
+        } else {
             fishLeft.push({ ...fish, y: newY });
         }
     }
 
-    return { ...game, fish: fishLeft, score: score };
+    return { ...game, fish: fishLeft, score: score, lives: lives, message: message };
 };
 
-function FishCatCanvas() {
+function FishCatCanvas({ onGameOver }) {
     /* Everything in the game lives in this one object */
     const [game, setGame] = useState(startGame);
 
@@ -101,11 +124,20 @@ function FishCatCanvas() {
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, []);
 
+    /* Tell App when the cat is out of lives */
+    useEffect(() => {
+        if (game.lives <= 0) {
+            onGameOver(game.score);
+        }
+    }, [game.lives, game.score, onGameOver]);
+
     return (
         <div className="game">
-            {/* Score */}
+            {/* Score, message and lives */}
             <div className="game__info">
                 <span>Score: {game.score}</span>
+                <span className="game__message">{game.message}</span>
+                <span>Lives: {"❤".repeat(Math.max(game.lives, 0))}</span>
             </div>
 
             {/* The game area */}
@@ -113,7 +145,7 @@ function FishCatCanvas() {
                 {game.fish.map((fish) => (
                     <div
                         key={fish.id}
-                        className="game__fish"
+                        className={fish.type === "catnip" ? "game__fish game__fish--catnip" : "game__fish"}
                         style={{ left: fish.x + "%", top: fish.y + "%" }}
                     />
                 ))}

@@ -73,6 +73,39 @@
     font-size: 36px;
 }
 
+.menu__rules {
+    line-height: 2;
+}
+
+/* Small circles that explain the rules */
+.menu__dot {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid blanchedalmond;
+    border-radius: 50%;
+    background-color: var(--bg-color);
+}
+
+.menu__dot--catnip {
+    background-color: #8e5bbd;
+}
+
+.menu__score {
+    font-size: 28px;
+}
+
+.menu__highlight {
+    color: blanchedalmond;
+}
+
+.menu__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+
 .menu__cat {
     width: 100px;
     height: 50px;
@@ -123,6 +156,15 @@
     transform: translate(-50%, -50%);
     background-color: var(--bg-color);
     border-radius: 50%;
+}
+
+/* Catnip: purple circles */
+.game__fish--catnip {
+    background-color: #8e5bbd;
+}
+
+.game__message {
+    color: blanchedalmond;
 }
 
 .game__hint {
