@@ -153,6 +153,8 @@
     border: 3px solid var(--main-color);
     border-radius: 10px;
     background-color: blanchedalmond;
+    touch-action: none; /* dragging a finger moves the cat instead of scrolling the page */
+    cursor: none;
 }
 
 /* The cat: an orange half circle at the bottom */

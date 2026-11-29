@@ -25,14 +25,17 @@ const isGameOver = (game) => {
     return game.lives <= 0 || game.timeLeft <= 0;
 };
 
-/* Move the cat left (-1) or right (1) */
-const moveCat = (game, direction) => {
-    const newX = game.catX + direction * CAT_STEP;
-
+/* Put the cat at a spot (0 = left edge, 100 = right edge) */
+const moveCatTo = (game, x) => {
     // Keep the cat inside the game area
-    const catX = Math.min(100 - CAT_WIDTH / 2, Math.max(CAT_WIDTH / 2, newX));
+    const catX = Math.min(100 - CAT_WIDTH / 2, Math.max(CAT_WIDTH / 2, x));
 
     return { ...game, catX: catX };
+};
+
+/* Move the cat left (-1) or right (1) with the keys */
+const moveCat = (game, direction) => {
+    return moveCatTo(game, game.catX + direction * CAT_STEP);
 };
 
 /* Add a new fish (or sometimes catnip) at a random spot at the top */
@@ -155,6 +158,16 @@ function FishCatCanvas({ difficulty, onGameOver }) {
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, []);
 
+    /* Mouse or finger: the cat follows the pointer */
+    const handlePointerMove = (event) => {
+        const area = event.currentTarget.getBoundingClientRect();
+
+        // Where is the pointer, in % of the game area width?
+        const x = ((event.clientX - area.left) / area.width) * 100;
+
+        setGame((current) => moveCatTo(current, x));
+    };
+
     /* Tell App when the game is over, and why */
     useEffect(() => {
         if (game.lives <= 0) {
@@ -179,7 +192,7 @@ function FishCatCanvas({ difficulty, onGameOver }) {
             </div>
 
             {/* The game area */}
-            <div className="game__area">
+            <div className="game__area" onPointerMove={handlePointerMove} onPointerDown={handlePointerMove}>
                 {game.fish.map((fish) => (
                     <div
                         key={fish.id}
@@ -191,7 +204,7 @@ function FishCatCanvas({ difficulty, onGameOver }) {
                 <div className="game__cat" style={{ left: game.catX + "%" }} />
             </div>
 
-            <p className="game__hint">Use the arrow keys (or A / D) to move the cat</p>
+            <p className="game__hint">Move the cat with the mouse, your finger, or the arrow keys</p>
         </div>
     );
 }
