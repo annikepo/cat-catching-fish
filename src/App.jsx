@@ -1,20 +1,41 @@
 import { useState } from "react";
 import LoginScreen from "./components/LoginScreen";
 import FishCatCanvas from "./components/FishCatCanvas";
+import LeaderboardModal from "./components/LeaderboardModal";
 import { getCurrentUser, logOut } from "./Utils/localStorageAuth";
-//import "./App.css";
+import { getBestScore, saveScore } from "./Utils/scoreStorage";
+import { LEVELS } from "./Utils/gameLevels";
 
 function App() {
 
     /* Logged in user (null = show login) */
     const [user, setUser] = useState(getCurrentUser());
 
-    /* Which screen to show: "menu" or "playing" */
+    /* Which screen to show: "menu", "playing" or "gameOver" */
     const [screen, setScreen] = useState("menu");
+
+    /* Chosen level: "easy", "medium" or "hard" */
+    const [difficulty, setDifficulty] = useState("easy");
+
+    /* Result of the last game */
+    const [lastScore, setLastScore] = useState(0);
+    const [endReason, setEndReason] = useState("");
+    const [isNewBest, setIsNewBest] = useState(false);
+
+    /* Leaderboard popup open or closed */
+    const [showLeaderboard, setShowLeaderboard] = useState(false);
 
     if (!user) {
         return <LoginScreen setUser={setUser} />;
     }
+
+    /* Called by FishCatCanvas when the game ends */
+    const handleGameOver = (score, reason) => {
+        setEndReason(reason);
+        setIsNewBest(saveScore(user.username, difficulty, score));
+        setLastScore(score);
+        setScreen("gameOver");
+    };
 
     /* Log out and go back to the login screen */
     const handleLogOut = () => {
@@ -26,32 +47,91 @@ function App() {
     return (
         <div className="app">
             {/* Top bar */}
-            <header className="app-header">
-                <h1>Purrfect Catch</h1>
-                <div>
-                    {user.username}{" "}
+            <header className="app__header">
+                <h1 className="app__title">Purrfect Catch</h1>
+                <div className="app__user">
+                    {user.username}
                     {screen !== "playing" && (
-                        <button type="button" className="secondary-button" onClick={handleLogOut}>
+                        <button type="button" className="button button--small" onClick={handleLogOut}>
                             Log out
                         </button>
                     )}
                 </div>
             </header>
 
-            {/* Start menu */}
-            {screen === "menu" && (
-                <div className="card">
-                    <div className="cat-icon" />
-                    <h2>Welcome, {user.username}!</h2>
+            <main className="app__main">
+                {/* Start menu */}
+                {screen === "menu" && (
+                    <section className="menu">
+                        <div className="menu__cat" />
+                        <h2 className="menu__title">Welcome, {user.username}!</h2>
 
-                    <button type="button" onClick={() => setScreen("playing")}>
-                        Start game
-                    </button>
-                </div>
+                        {/* Choose a level */}
+                        <div className="menu__levels">
+                            {Object.keys(LEVELS).map((key) => (
+                                <button
+                                    key={key}
+                                    type="button"
+                                    className={key === difficulty ? "menu__level menu__level--active" : "menu__level"}
+                                    onClick={() => setDifficulty(key)}
+                                >
+                                    {LEVELS[key].name}
+                                </button>
+                            ))}
+                        </div>
+
+                        <p>Your best on {LEVELS[difficulty].name}: {getBestScore(user.username, difficulty)}</p>
+
+                        <p className="menu__rules">
+                            <span className="menu__dot" /> Catch the fish: +1
+                            <br />
+                            <span className="menu__dot menu__dot--catnip" /> Catnip or a missed fish: -1 life
+                            <br />
+                            You have 60 seconds and 3 lives
+                        </p>
+
+                        <div className="menu__buttons">
+                            <button type="button" className="button" onClick={() => setScreen("playing")}>
+                                Start game
+                            </button>
+                            <button type="button" className="button" onClick={() => setShowLeaderboard(true)}>
+                                Leaderboard
+                            </button>
+                        </div>
+                    </section>
+                )}
+
+                {/* The game */}
+                {screen === "playing" && <FishCatCanvas difficulty={difficulty} onGameOver={handleGameOver} />}
+
+                {/* Game over */}
+                {screen === "gameOver" && (
+                    <section className="menu">
+                        <h2 className="menu__title">{endReason}</h2>
+                        <p className="menu__score">You caught {lastScore} fish</p>
+                        <p>Level: {LEVELS[difficulty].name}</p>
+
+                        {isNewBest && <p className="menu__highlight">New best score!</p>}
+
+                        <div className="menu__buttons">
+                            <button type="button" className="button" onClick={() => setScreen("playing")}>
+                                Play again
+                            </button>
+                            <button type="button" className="button" onClick={() => setScreen("menu")}>
+                                Menu
+                            </button>
+                            <button type="button" className="button" onClick={() => setShowLeaderboard(true)}>
+                                Leaderboard
+                            </button>
+                        </div>
+                    </section>
+                )}
+            </main>
+
+            {/* Leaderboard popup */}
+            {showLeaderboard && (
+                <LeaderboardModal difficulty={difficulty} onClose={() => setShowLeaderboard(false)} />
             )}
-
-            {/* The game */}
-            {screen === "playing" && <FishCatCanvas />}
         </div>
     );
 }

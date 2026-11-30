@@ -1,45 +1,73 @@
 /* Game component: blue circles (fish) fall into the orange half circle (cat) */
 import { useEffect, useState } from "react";
+import { LEVELS } from "../Utils/gameLevels";
 
 /* Game settings (all positions are in % of the game area) */
 const CAT_WIDTH = 18; // how wide the cat is
 const CAT_STEP = 4; // how far the cat moves per key press
 const CATCH_LINE = 84; // a fish this far down can land in the cat
+const START_LIVES = 3;
+const GAME_SECONDS = 60; // how long one game lasts
 
 /* Start values for a new game */
 const startGame = {
     catX: 50,
     fish: [],
     score: 0,
+    lives: START_LIVES,
+    timeLeft: GAME_SECONDS,
+    message: "",
     nextId: 1,
 };
 
-/* Move the cat left (-1) or right (1) */
-const moveCat = (game, direction) => {
-    const newX = game.catX + direction * CAT_STEP;
+/* The game is over when the time runs out or the cat has no lives left */
+const isGameOver = (game) => {
+    return game.lives <= 0 || game.timeLeft <= 0;
+};
 
+/* Put the cat at a spot (0 = left edge, 100 = right edge) */
+const moveCatTo = (game, x) => {
     // Keep the cat inside the game area
-    const catX = Math.min(100 - CAT_WIDTH / 2, Math.max(CAT_WIDTH / 2, newX));
+    const catX = Math.min(100 - CAT_WIDTH / 2, Math.max(CAT_WIDTH / 2, x));
 
     return { ...game, catX: catX };
 };
 
-/* Add a new fish at a random spot at the top */
-const addFish = (game) => {
+/* Move the cat left (-1) or right (1) with the keys */
+const moveCat = (game, direction) => {
+    return moveCatTo(game, game.catX + direction * CAT_STEP);
+};
+
+/* Add a new fish (or sometimes catnip) at a random spot at the top */
+const addFish = (game, level) => {
+    if (isGameOver(game)) {
+        return game;
+    }
+
+    const isCatnip = Math.random() < level.catnipChance;
+
     const newFish = {
         id: game.nextId,
         x: 5 + Math.random() * 90,
         y: 0,
+        type: isCatnip ? "catnip" : "fish",
     };
 
     return { ...game, fish: [...game.fish, newFish], nextId: game.nextId + 1 };
 };
 
 /* Move every fish down one step and check if the cat caught it */
-const moveFish = (game) => {
-    let { score } = game;
+const moveFish = (game, level) => {
+    // Stop everything when the game is over
+    if (isGameOver(game)) {
+        return game;
+    }
+
+    let { score, lives, message } = game;
     const fishLeft = [];
-    const speed = 0.6;
+
+    // Fish fall faster as your score goes up
+    const speed = level.speed + score * 0.02;
 
     for (const fish of game.fish) {
         const newY = fish.y + speed;
@@ -49,37 +77,66 @@ const moveFish = (game) => {
         const isAtCatchLine = fish.y < CATCH_LINE && newY >= CATCH_LINE;
 
         if (isAboveCat && isAtCatchLine) {
-            score += 1;
-        } else if (newY <= 100) {
-            // Still falling
+            if (fish.type === "fish") {
+                score += 1;
+                message = "+1";
+            } else {
+                lives -= 1;
+                message = "Catnip! -1 life";
+            }
+        } else if (newY > 100) {
+            // Fell out of the bottom (only fish cost a life)
+            if (fish.type === "fish") {
+                lives -= 1;
+                message = "Missed!";
+            }
+        } else {
             fishLeft.push({ ...fish, y: newY });
         }
     }
 
-    return { ...game, fish: fishLeft, score: score };
+    return { ...game, fish: fishLeft, score: score, lives: lives, message: message };
 };
 
-function FishCatCanvas() {
+function FishCatCanvas({ difficulty, onGameOver }) {
     /* Everything in the game lives in this one object */
     const [game, setGame] = useState(startGame);
+
+    /* Settings for the chosen level (easy, medium or hard) */
+    const level = LEVELS[difficulty];
 
     /* Move the fish every 20 milliseconds */
     useEffect(() => {
         const moveTimer = setInterval(() => {
-            setGame((current) => moveFish(current));
+            setGame((current) => moveFish(current, level));
         }, 20);
 
         // Stop the timer when the game closes
         return () => clearInterval(moveTimer);
-    }, []);
+    }, [level]);
 
-    /* Drop a new fish every second */
+    /* Drop a new fish every so often (faster on harder levels) */
     useEffect(() => {
         const dropTimer = setInterval(() => {
-            setGame((current) => addFish(current));
-        }, 1000);
+            setGame((current) => addFish(current, level));
+        }, level.dropEvery);
 
         return () => clearInterval(dropTimer);
+    }, [level]);
+
+    /* Count down one second at a time */
+    useEffect(() => {
+        const clockTimer = setInterval(() => {
+            setGame((current) => {
+                if (isGameOver(current)) {
+                    return current;
+                }
+
+                return { ...current, timeLeft: current.timeLeft - 1 };
+            });
+        }, 1000);
+
+        return () => clearInterval(clockTimer);
     }, []);
 
     /* Arrow keys (or A / D) move the cat */
@@ -101,27 +158,53 @@ function FishCatCanvas() {
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, []);
 
+    /* Mouse or finger: the cat follows the pointer */
+    const handlePointerMove = (event) => {
+        const area = event.currentTarget.getBoundingClientRect();
+
+        // Where is the pointer, in % of the game area width?
+        const x = ((event.clientX - area.left) / area.width) * 100;
+
+        setGame((current) => moveCatTo(current, x));
+    };
+
+    /* Tell App when the game is over, and why */
+    useEffect(() => {
+        if (game.lives <= 0) {
+            onGameOver(game.score, "Out of lives!");
+        } else if (game.timeLeft <= 0) {
+            onGameOver(game.score, "Time's up!");
+        }
+    }, [game.lives, game.timeLeft, game.score, onGameOver]);
+
     return (
         <div className="game">
-            {/* Score */}
-            <div className="game-info">
-                <span>Score: {game.score}</span>
+            {/* Score, time, message and lives */}
+            <div className="game__info">
+                <span>
+                    {level.name} · Score: {game.score}
+                </span>
+                <span className={game.timeLeft <= 10 ? "game__time game__time--low" : "game__time"}>
+                    {game.timeLeft}s
+                </span>
+                <span className="game__message">{game.message}</span>
+                <span>Lives: {"❤".repeat(Math.max(game.lives, 0))}</span>
             </div>
 
             {/* The game area */}
-            <div className="game-area">
+            <div className="game__area" onPointerMove={handlePointerMove} onPointerDown={handlePointerMove}>
                 {game.fish.map((fish) => (
                     <div
                         key={fish.id}
-                        className="fish"
+                        className={fish.type === "catnip" ? "game__fish game__fish--catnip" : "game__fish"}
                         style={{ left: fish.x + "%", top: fish.y + "%" }}
                     />
                 ))}
 
-                <div className="cat" style={{ left: game.catX + "%" }} />
+                <div className="game__cat" style={{ left: game.catX + "%" }} />
             </div>
 
-            <p className="controls-hint">Use the arrow keys (or A / D) to move the cat</p>
+            <p className="game__hint">Move the cat with the mouse, your finger, or the arrow keys</p>
         </div>
     );
 }
