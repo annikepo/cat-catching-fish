@@ -2,9 +2,11 @@ import { useState } from "react";
 import LoginScreen from "./components/LoginScreen";
 import FishCatCanvas from "./components/FishCatCanvas";
 import LeaderboardModal from "./components/LeaderboardModal";
+import ApiChallengePanel from "./components/ApiChallengePanel";
 import { getCurrentUser, logOut } from "./Utils/localStorageAuth";
 import { getBestScore, saveScore } from "./Utils/scoreStorage";
 import { LEVELS } from "./Utils/gameLevels";
+import catImage from "./assets/cat.character.svg";
 
 function App() {
 
@@ -21,6 +23,9 @@ function App() {
     const [lastScore, setLastScore] = useState(0);
     const [endReason, setEndReason] = useState("");
     const [isNewBest, setIsNewBest] = useState(false);
+
+    /* Challenge from the API, like { fact: "...", goal: 8 } */
+    const [challenge, setChallenge] = useState(null);
 
     /* Leaderboard popup open or closed */
     const [showLeaderboard, setShowLeaderboard] = useState(false);
@@ -63,7 +68,7 @@ function App() {
                 {/* Start menu */}
                 {screen === "menu" && (
                     <section className="menu">
-                        <div className="menu__cat" />
+                        <img className="menu__cat" src={catImage} alt="Cat" />
                         <h2 className="menu__title">Welcome, {user.username}!</h2>
 
                         {/* Choose a level */}
@@ -85,10 +90,12 @@ function App() {
                         <p className="menu__rules">
                             <span className="menu__dot" /> Catch the fish: +1
                             <br />
-                            <span className="menu__dot menu__dot--catnip" /> Catnip or a missed fish: -1 life
+                            <span className="menu__dot menu__dot--bone" /> A fish bone or a missed fish: -1 life
                             <br />
-                            You have 60 seconds and 3 lives
+                            You have 60 seconds and 9 lives, like a real cat
                         </p>
+
+                        <ApiChallengePanel challenge={challenge} setChallenge={setChallenge} />
 
                         <div className="menu__buttons">
                             <button type="button" className="button" onClick={() => setScreen("playing")}>
@@ -102,7 +109,13 @@ function App() {
                 )}
 
                 {/* The game */}
-                {screen === "playing" && <FishCatCanvas difficulty={difficulty} onGameOver={handleGameOver} />}
+                {screen === "playing" && (
+                    <FishCatCanvas
+                        difficulty={difficulty}
+                        challengeGoal={challenge && challenge.goal}
+                        onGameOver={handleGameOver}
+                    />
+                )}
 
                 {/* Game over */}
                 {screen === "gameOver" && (
@@ -112,6 +125,10 @@ function App() {
                         <p>Level: {LEVELS[difficulty].name}</p>
 
                         {isNewBest && <p className="menu__highlight">New best score!</p>}
+
+                        {challenge && lastScore >= challenge.goal && (
+                            <p className="menu__highlight">Challenge complete!</p>
+                        )}
 
                         <div className="menu__buttons">
                             <button type="button" className="button" onClick={() => setScreen("playing")}>
