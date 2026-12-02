@@ -94,7 +94,7 @@ function LoginScreen({ setUser }) {
 
                         <button
                             type="button"
-                            className="login__button login__button--toggle"
+                            className="login__button"
                             onClick={() => setIsLogin((current) => !current)}
                         >
                             {isLogin
