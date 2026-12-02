@@ -1,12 +1,17 @@
 /* Game component: blue circles (fish) fall into the orange half circle (cat) */
 import { useEffect, useState } from "react";
 import { LEVELS } from "../Utils/gameLevels";
+import catImage from "../assets/cat.character.svg";
+
+/* Sound when you catch a fish */
+const catchSound = new Audio("/assets/coin.mp3");
 
 /* Game settings (all positions are in % of the game area) */
-const CAT_WIDTH = 18; // how wide the cat is
+const CAT_WIDTH = 22; // how wide the cat is
 const CAT_STEP = 4; // how far the cat moves per key press
-const CATCH_LINE = 84; // a fish this far down can land in the cat
-const START_LIVES = 3;
+const MOUTH_WIDTH = 10; // how wide the cat's mouth is (fish have to land in here)
+const CATCH_LINE = 90; // how far down the cat's mouth is
+const START_LIVES = 9; // a cat has 9 lives
 const GAME_SECONDS = 60; // how long one game lasts
 
 /* Start values for a new game */
@@ -38,19 +43,19 @@ const moveCat = (game, direction) => {
     return moveCatTo(game, game.catX + direction * CAT_STEP);
 };
 
-/* Add a new fish (or sometimes catnip) at a random spot at the top */
+/* Add a new fish (or sometimes a fish bone) at a random spot at the top */
 const addFish = (game, level) => {
     if (isGameOver(game)) {
         return game;
     }
 
-    const isCatnip = Math.random() < level.catnipChance;
+    const isBone = Math.random() < level.boneChance;
 
     const newFish = {
         id: game.nextId,
         x: 5 + Math.random() * 90,
         y: 0,
-        type: isCatnip ? "catnip" : "fish",
+        type: isBone ? "bone" : "fish",
     };
 
     return { ...game, fish: [...game.fish, newFish], nextId: game.nextId + 1 };
@@ -72,17 +77,17 @@ const moveFish = (game, level) => {
     for (const fish of game.fish) {
         const newY = fish.y + speed;
 
-        // Is the fish above the cat, and did it just reach the catch line?
-        const isAboveCat = Math.abs(fish.x - game.catX) < CAT_WIDTH / 2;
+        // Is the fish above the cat's mouth, and did it just reach the mouth?
+        const isAboveMouth = Math.abs(fish.x - game.catX) < MOUTH_WIDTH / 2;
         const isAtCatchLine = fish.y < CATCH_LINE && newY >= CATCH_LINE;
 
-        if (isAboveCat && isAtCatchLine) {
+        if (isAboveMouth && isAtCatchLine) {
             if (fish.type === "fish") {
                 score += 1;
                 message = "+1";
             } else {
                 lives -= 1;
-                message = "Catnip! -1 life";
+                message = "Fish bone! -1 life";
             }
         } else if (newY > 100) {
             // Fell out of the bottom (only fish cost a life)
@@ -98,7 +103,7 @@ const moveFish = (game, level) => {
     return { ...game, fish: fishLeft, score: score, lives: lives, message: message };
 };
 
-function FishCatCanvas({ difficulty, onGameOver }) {
+function FishCatCanvas({ difficulty, challengeGoal, onGameOver }) {
     /* Everything in the game lives in this one object */
     const [game, setGame] = useState(startGame);
 
@@ -158,6 +163,14 @@ function FishCatCanvas({ difficulty, onGameOver }) {
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, []);
 
+    /* Play a sound every time the score goes up */
+    useEffect(() => {
+        if (game.score > 0) {
+            catchSound.currentTime = 0;
+            catchSound.play();
+        }
+    }, [game.score]);
+
     /* Mouse or finger: the cat follows the pointer */
     const handlePointerMove = (event) => {
         const area = event.currentTarget.getBoundingClientRect();
@@ -183,12 +196,13 @@ function FishCatCanvas({ difficulty, onGameOver }) {
             <div className="game__info">
                 <span>
                     {level.name} · Score: {game.score}
+                    {challengeGoal && ` / ${challengeGoal}`}
                 </span>
                 <span className={game.timeLeft <= 10 ? "game__time game__time--low" : "game__time"}>
                     {game.timeLeft}s
                 </span>
                 <span className="game__message">{game.message}</span>
-                <span>Lives: {"❤".repeat(Math.max(game.lives, 0))}</span>
+                <span>❤ x {Math.max(game.lives, 0)}</span>
             </div>
 
             {/* The game area */}
@@ -196,12 +210,18 @@ function FishCatCanvas({ difficulty, onGameOver }) {
                 {game.fish.map((fish) => (
                     <div
                         key={fish.id}
-                        className={fish.type === "catnip" ? "game__fish game__fish--catnip" : "game__fish"}
+                        className={fish.type === "bone" ? "game__fish game__fish--bone" : "game__fish"}
                         style={{ left: fish.x + "%", top: fish.y + "%" }}
                     />
                 ))}
 
-                <div className="game__cat" style={{ left: game.catX + "%" }} />
+                <img
+                    className="game__cat"
+                    src={catImage}
+                    alt="Cat"
+                    draggable="false"
+                    style={{ left: game.catX + "%" }}
+                />
             </div>
 
             <p className="game__hint">Move the cat with the mouse, your finger, or the arrow keys</p>
