@@ -1,4 +1,4 @@
-/* ---------- Page layout ---------- */
+/* ---------- Page layout (App.jsx) ---------- */
 .app {
     min-height: 100vh;
     display: flex;
@@ -101,8 +101,8 @@
     background-color: var(--bg-color);
 }
 
-.menu__dot--catnip {
-    background-color: #8e5bbd;
+.menu__dot--bone {
+    background-color: #c9ced4;
 }
 
 .menu__score {
@@ -121,10 +121,7 @@
 }
 
 .menu__cat {
-    width: 100px;
-    height: 50px;
-    background-color: var(--secondary-color);
-    border-radius: 0 0 50px 50px;
+    width: 160px;
 }
 
 /* ---------- Game (FishCatCanvas.jsx) ---------- */
@@ -153,15 +150,13 @@
     cursor: none;
 }
 
-/* The cat: an orange half circle at the bottom */
+/* The cat: Edin's drawing at the bottom */
 .game__cat {
     position: absolute;
     bottom: 0;
-    width: 18%;
-    aspect-ratio: 2 / 1;
+    width: 22%;
     transform: translateX(-50%);
-    background-color: var(--secondary-color);
-    border-radius: 0 0 50% 50% / 0 0 100% 100%;
+    pointer-events: none;
 }
 
 /* Fish: blue circles */
@@ -172,11 +167,13 @@
     transform: translate(-50%, -50%);
     background-color: var(--bg-color);
     border-radius: 50%;
+    z-index: 1; /* fish are drawn in front of the cat */
 }
 
-/* Catnip: purple circles */
-.game__fish--catnip {
-    background-color: #8e5bbd;
+/* Fish bones: grey circles */
+.game__fish--bone {
+    background-color: #c9ced4;
+    border: 2px solid #5c6670;
 }
 
 .game__time--low {
@@ -226,4 +223,25 @@
 .leaderboard__item span:first-child {
     display: inline-block;
     width: 75%;
+}
+
+/* ---------- Challenge from the API (ApiChallengePanel.jsx) ---------- */
+.challenge {
+    width: 100%;
+    padding: 12px;
+    border: 3px dashed var(--main-color);
+    border-radius: 10px;
+}
+
+.challenge__title {
+    margin: 0;
+}
+
+.challenge__goal {
+    font-size: 20px;
+    color: var(--light-bg);
+}
+
+.challenge__fact {
+    font-size: 14px;
 }
