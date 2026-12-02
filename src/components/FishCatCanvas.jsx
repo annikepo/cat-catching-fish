@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { LEVELS } from "../Utils/gameLevels";
 import catImage from "../assets/cat.character.svg";
+import fishImage from "../assets/fish.png";
+import boneImage from "../assets/fish-bone.png";
 
 /* Sound when you catch a fish */
 const catchSound = new Audio("/assets/coin.mp3");
@@ -10,7 +12,7 @@ const catchSound = new Audio("/assets/coin.mp3");
 const CAT_WIDTH = 22; // how wide the cat is
 const CAT_STEP = 4; // how far the cat moves per key press
 const MOUTH_WIDTH = 10; // how wide the cat's mouth is (fish have to land in here)
-const CATCH_LINE = 90; // how far down the cat's mouth is
+const CATCH_LINE = 93; // how far down the cat's mouth is (a fish's head has to reach it)
 const START_LIVES = 9; // a cat has 9 lives
 const GAME_SECONDS = 60; // how long one game lasts
 
@@ -207,10 +209,14 @@ function FishCatCanvas({ difficulty, challengeGoal, onGameOver }) {
 
             {/* The game area */}
             <div className="game__area" onPointerMove={handlePointerMove} onPointerDown={handlePointerMove}>
+                {/* fish.y is where the fish's head is (the bottom of the drawing) */}
                 {game.fish.map((fish) => (
-                    <div
+                    <img
                         key={fish.id}
                         className={fish.type === "bone" ? "game__fish game__fish--bone" : "game__fish"}
+                        src={fish.type === "bone" ? boneImage : fishImage}
+                        alt={fish.type === "bone" ? "Fish bone" : "Fish"}
+                        draggable="false"
                         style={{ left: fish.x + "%", top: fish.y + "%" }}
                     />
                 ))}

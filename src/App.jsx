@@ -7,6 +7,8 @@ import { getCurrentUser, logOut } from "./Utils/localStorageAuth";
 import { getBestScore, saveScore } from "./Utils/scoreStorage";
 import { LEVELS } from "./Utils/gameLevels";
 import catImage from "./assets/cat.character.svg";
+import fishImage from "./assets/fish.png";
+import boneImage from "./assets/fish-bone.png";
 
 function App() {
 
@@ -88,9 +90,9 @@ function App() {
                         <p>Your best on {LEVELS[difficulty].name}: {getBestScore(user.username, difficulty)}</p>
 
                         <p className="menu__rules">
-                            <span className="menu__dot" /> Catch the fish: +1
+                            <img className="menu__icon" src={fishImage} alt="Fish" /> Catch the fish: +1
                             <br />
-                            <span className="menu__dot menu__dot--bone" /> A fish bone or a missed fish: -1 life
+                            <img className="menu__icon menu__icon--bone" src={boneImage} alt="Fish bone" /> A fish bone or a missed fish: -1 life
                             <br />
                             You have 60 seconds and 9 lives, like a real cat
                         </p>

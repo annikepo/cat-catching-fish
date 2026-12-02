@@ -91,18 +91,14 @@
     line-height: 2;
 }
 
-/* Small circles that explain the rules */
-.menu__dot {
-    display: inline-block;
-    width: 14px;
-    height: 14px;
-    border: 2px solid var(--light-bg);
-    border-radius: 50%;
-    background-color: var(--bg-color);
+/* Small fish and fish bone next to the rules */
+.menu__icon {
+    height: 32px;
+    vertical-align: middle;
 }
 
-.menu__dot--bone {
-    background-color: #c9ced4;
+.menu__icon--bone {
+    filter: drop-shadow(0 0 1px #5c6670);
 }
 
 .menu__score {
@@ -159,21 +155,18 @@
     pointer-events: none;
 }
 
-/* Fish: blue circles */
+/* Fish: the illustrator's drawing, falling head first */
 .game__fish {
     position: absolute;
-    width: 4%;
-    aspect-ratio: 1 / 1;
-    transform: translate(-50%, -50%);
-    background-color: var(--bg-color);
-    border-radius: 50%;
+    width: 5%;
+    transform: translate(-50%, -100%); /* top = where the head is */
     z-index: 1; /* fish are drawn in front of the cat */
+    pointer-events: none;
 }
 
-/* Fish bones: grey circles */
+/* Fish bones are light grey, so a thin dark edge makes them stand out */
 .game__fish--bone {
-    background-color: #c9ced4;
-    border: 2px solid #5c6670;
+    filter: drop-shadow(0 0 1px #5c6670) drop-shadow(0 0 1px #5c6670);
 }
 
 .game__time--low {
