@@ -1,6 +1,7 @@
 /* Authentication component */
 import { useState } from "react";
 import { logIn, signUp } from "../Utils/localStorageAuth";
+import "../../styles/login.css"
 
 function LoginScreen({ setUser }) {
     /* Form state */
@@ -38,54 +39,72 @@ function LoginScreen({ setUser }) {
     };
 
     return (
-        <div className="auth-container">
-            <div className="auth-card">
-                <h2>{isLogin ? "Login" : "Sign Up"}</h2>
+        <div className="login">
+            <div className="login__card">
+                <header className="login__header">
+                    <h2 className="login__title">{isLogin ? "Log in" : "Sign Up"}</h2>
+                </header>
 
-                <form onSubmit={handleSubmit} className="form">
-                    <input
-                        type="text"
-                        id="username"
-                        name="username"
-                        placeholder="Enter username"
-                        value={username}
-                        onChange={(event) => setUsername(event.target.value)}
-                    />
+                <main className="login__body">
 
-                    <input
-                        type="password"
-                        id="password"
-                        name="password"
-                        placeholder="Enter password"
-                        value={password}
-                        onChange={(event) => setPassword(event.target.value)}
-                    />
+                    {/* add logo or game name */}
 
-                    {!isLogin && (
+                    <form onSubmit={handleSubmit} className="login__form">
                         <input
-                            type="email"
-                            id="email"
-                            name="email"
-                            placeholder="Enter your email"
-                            value={email}
-                            onChange={(event) => setEmail(event.target.value)}
+                            className="login__input"
+                            type="text"
+                            id="username"
+                            name="username"
+                            placeholder="Enter username"
+                            value={username}
+                            onChange={(event) => setUsername(event.target.value)}
                         />
-                    )}
 
-                    <button type="submit">
-                        {isLogin ? "Login" : "Sign Up"}
-                    </button>
-                </form>
+                        <input
+                            className="login__input"
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="Enter password"
+                            value={password}
+                            onChange={(event) => setPassword(event.target.value)}
+                        />
 
-                <button
-                    type="button"
-                    className="toggle-auth"
-                    onClick={() => setIsLogin((current) => !current)}
-                >
-                    {isLogin
-                        ? "Don't have an account? Sign up"
-                        : "Already have an account? Login"}
-                </button>
+                        {!isLogin && (
+                            <input
+                                className="login__input"
+                                type="email"
+                                id="email"
+                                name="email"
+                                placeholder="Enter your email"
+                                value={email}
+                                onChange={(event) => setEmail(event.target.value)}
+                            />
+                        )}
+
+                        <button className="login__button" type="submit">
+                            {isLogin ? "Login" : "Sign Up"}
+                        </button>
+                    </form>
+
+                    <section className="login__altpage">
+                        <p className="login__prompt">
+                            {isLogin ? "Don't have an account?" : "Already have an account?"}
+                        </p>
+
+                        <button
+                            type="button"
+                            className="login__button"
+                            onClick={() => setIsLogin((current) => !current)}
+                        >
+                            {isLogin
+                                ? "Sign up"
+                                : "Log in"}
+                        </button>
+                    </section>
+
+                </main>
+
             </div>
         </div>
     );

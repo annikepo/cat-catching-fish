@@ -1,0 +1,82 @@
+.login {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.login__card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.login__header{
+    width: 100%;
+    text-align: center;
+    background-color: var(--secondary-bg-color);
+}
+
+.login__body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--bg-color);
+
+}
+
+.login__form {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    margin-top: auto;
+}
+
+.login__title {
+    font-family: var(--font-main);
+    color: var(--secondary-color);
+    font-size: 50px;
+}
+
+.login__input {
+    font-family: var(--font-main);
+    background-color: var(--light-bg);
+    border: 3px solid var(--main-color);
+    border-radius: 10px;
+    width: 85%;
+    max-width: 400px;
+    padding: 10px;
+    margin: 20px;
+    color: var(--secondary-color);
+}
+
+.login__input::placeholder{
+    color: var(--secondary-color);
+}
+
+.login__prompt {
+    font-family: var(--font-main);
+    color: var(--secondary-color);
+    text-align: center;
+}
+
+.login__button {
+    padding: 10px 20px;
+    margin: 10px;
+    min-width: 120px;
+    min-height:45px;
+    max-width: 100%;
+    background-color: var(--main-color);
+    border-radius: 10px;
+    font-family: var(--font-main);
+    color: var(--secondary-color);
+}
+
+.login__altpage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: auto;
+    margin-bottom: 50px;
+}
+
+/* add media queries and hover/focus colors*/
