@@ -1,5 +1,8 @@
 import { useEffect, useRef } from "react";
 import cabinBgSrc from "../assets/cabin-bg.png";
+import catCharacterSvg from "../assets/cat.character.svg";
+import fishPngSrc from "../assets/fish.png";
+import fishBonePngSrc from "../assets/fish-bone.png";
 
 const DIFFICULTY_SETTINGS = {
   easy: { baseSpeed: 2.3, speedRange: 1.2, spawnEvery: 54, label: "Easy" },
@@ -584,6 +587,21 @@ export default function FishCatCanvas({
     }
   }, [gameState]);
 
+  const catSpriteRef = useRef(null);
+  const fishSpriteRef = useRef(null);
+  const fishBoneSpriteRef = useRef(null);
+
+useEffect(() => {
+  const loadImg = (src) => {
+    const img = new Image();
+      img.src = src;
+      return img;
+    };
+    catSpriteRef.current = loadImg(catCharacterSvg);
+    fishSpriteRef.current = loadImg(fishPngSrc);
+    fishBoneSpriteRef.current = loadImg(fishBonePngSrc);
+  }, []);
+
   // Keyboard movement listeners
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -704,11 +722,31 @@ export default function FishCatCanvas({
         item.x = Math.max(10, Math.min(canvas.width - 55, item.x));
 
         if (item.type === "bone") {
-          drawFishBone(ctx, item.x, item.y, item.angle);
+          const boneImg = fishBoneSpriteRef.current;
+          if (boneImg && boneImg.complete && boneImg.naturalWidth > 0) {
+            ctx.save();
+            ctx.translate(item.x + 18, item.y - 18);
+            ctx.rotate(item.angle);
+            ctx.drawImage(boneImg, -16, -24, 32, 48);
+            ctx.restore();
+          } else {
+            drawFishBone(ctx, item.x, item.y, item.angle);
+          }
         } else if (item.type === "boot") {
           drawBoot(ctx, item.x, item.y, item.angle);
+        } else if (item.type === "golden") {
+          drawFish(ctx, item.x, item.y, true, item.angle);
         } else {
-          drawFish(ctx, item.x, item.y, item.type === "golden", item.angle);
+          const fishImg = fishSpriteRef.current;
+          if (fishImg && fishImg.complete && fishImg.naturalWidth > 0) {
+            ctx.save();
+            ctx.translate(item.x + 18, item.y - 18);
+            ctx.rotate(Math.sin(item.angle) * 0.18);
+            ctx.drawImage(fishImg, -17, -25, 34, 50);
+            ctx.restore();
+          } else {
+            drawFish(ctx, item.x, item.y, false, item.angle);
+          }
         }
 
         const isHazard = item.type === "boot" || item.type === "bone";
@@ -814,14 +852,51 @@ export default function FishCatCanvas({
       if (hurtTimerRef.current > 0) hurtTimerRef.current--;
       if (meowTimerRef.current > 0) meowTimerRef.current--;
 
-      // Draw expressive full-body cat
-      drawFullTabbyCat(ctx, catXRef.current, canvas.height - 10, {
-        isMouthOpen: fishNearby || mouthOpenTimerRef.current > 0,
-        isHurt: hurtTimerRef.current > 0,
-        isMeowing: meowTimerRef.current > 0,
-        walkPhase: frameCountRef.current * 0.32,
-        moveDir,
-      });
+     // Draw Edin's Figma cat SVG (with vector tabby fallback)
+      const catImg = catSpriteRef.current;
+      if (catImg && catImg.complete && catImg.naturalWidth > 0) {
+        const catWidth = 125;
+        const catHeight = 95;
+        const isMoving = Math.abs(moveDir) > 0.1;
+        const runBounce = isMoving
+          ? Math.abs(Math.sin(frameCountRef.current * 0.32)) * 6
+          : 0;
+        const meowJump = meowTimerRef.current > 0 ? 14 : 0;
+        const catY = canvas.height - catHeight - runBounce - meowJump;
+
+        ctx.save();
+        ctx.translate(catXRef.current + catWidth / 2, catY + catHeight / 2);
+        ctx.rotate(moveDir * 0.06);
+        if (hurtTimerRef.current > 0) {
+          ctx.filter = "sepia(1) saturate(5) hue-rotate(-50deg)";
+        }
+        ctx.drawImage(catImg, -catWidth / 2, -catHeight / 2, catWidth, catHeight);
+        ctx.restore();
+
+        if (meowTimerRef.current > 0) {
+          ctx.save();
+          ctx.fillStyle = "#ffffff";
+          ctx.strokeStyle = "#1c1917";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.roundRect(catXRef.current + 65, catY - 28, 96, 30, 14);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#e11d48";
+          ctx.font = "bold 15px sans-serif";
+          ctx.fillText("Meow! +1 ❤️", catXRef.current + 73, catY - 8);
+          ctx.restore();
+        }
+      } else {
+        drawFullTabbyCat(ctx, catXRef.current, canvas.height - 10, {
+          isMouthOpen: fishNearby || mouthOpenTimerRef.current > 0,
+          isHurt: hurtTimerRef.current > 0,
+          isMeowing: meowTimerRef.current > 0,
+          walkPhase: frameCountRef.current * 0.32,
+          moveDir,
+        });
+      }
 
       // Draw burst particles
       particlesRef.current = particlesRef.current.filter((pt) => {

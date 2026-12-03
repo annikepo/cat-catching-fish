@@ -1,25 +1,59 @@
-import { getUsers } from "../Utils/localStorageAuth";
+import { useState, useEffect } from "react";
+import { getLeaderboard } from "../Utils/scoreStorage";
 
-export default function LeaderboardModal({ isOpen, onClose, currentUsername }) {
+export default function LeaderboardModal({
+  isOpen,
+  onClose,
+  currentUsername,
+  difficulty = "medium",
+}) {
+  const [selectedLevel, setSelectedLevel] = useState(difficulty);
+
+  useEffect(() => {
+    setSelectedLevel(difficulty);
+  }, [difficulty, isOpen]);
+
   if (!isOpen) return null;
 
-  const usersObject = getUsers();
-  const sortedPlayers = Object.values(usersObject).sort(
-    (a, b) => (b.highScore || 0) - (a.highScore || 0)
-  );
+  const topPlayers = getLeaderboard(selectedLevel);
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="card modal-box" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h2>🏆 Local Leaderboard</h2>
+          <h2>🏆 Top 5 Leaderboard</h2>
           <button type="button" className="btn btn-secondary" onClick={onClose}>
             ✕
           </button>
         </div>
 
-        {sortedPlayers.length === 0 ? (
-          <p>No scores recorded yet. Play a round to set the first record!</p>
+        <div
+          style={{
+            display: "flex",
+            gap: "8px",
+            justifyContent: "center",
+            marginBottom: "14px",
+          }}
+        >
+          {["easy", "medium", "hard"].map((level) => (
+            <button
+              key={level}
+              type="button"
+              className={`btn ${
+                selectedLevel === level ? "btn-primary" : "btn-secondary"
+              }`}
+              onClick={() => setSelectedLevel(level)}
+            >
+              {level.charAt(0).toUpperCase() + level.slice(1)}
+            </button>
+          ))}
+        </div>
+
+        {topPlayers.length === 0 ? (
+          <p>
+            No scores recorded for <strong>{selectedLevel}</strong> yet. Play a
+            round to set the first record!
+          </p>
         ) : (
           <table className="leaderboard-table">
             <thead>
@@ -30,7 +64,7 @@ export default function LeaderboardModal({ isOpen, onClose, currentUsername }) {
               </tr>
             </thead>
             <tbody>
-              {sortedPlayers.map((player, index) => {
+              {topPlayers.map((player, index) => {
                 const isCurrent = player.username === currentUsername;
                 return (
                   <tr
@@ -42,7 +76,7 @@ export default function LeaderboardModal({ isOpen, onClose, currentUsername }) {
                       {player.username} {isCurrent && "(You)"}
                     </td>
                     <td>
-                      <strong>{player.highScore || 0}</strong>
+                      <strong>{player.score}</strong>
                     </td>
                   </tr>
                 );

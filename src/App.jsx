@@ -3,11 +3,8 @@ import LoginScreen from "./components/LoginScreen";
 import ApiChallengePanel from "./components/ApiChallengePanel";
 import FishCatCanvas from "./components/FishCatCanvas";
 import LeaderboardModal from "./components/LeaderboardModal";
-import {
-  getCurrentUser,
-  logOut,
-  updateUserHighScore,
-} from "./Utils/localStorageAuth";
+import { getCurrentUser, logOut } from "./Utils/localStorageAuth";
+import { saveScore, getBestScore } from "./Utils/scoreStorage";
 import "./App.css";
 
 function App() {
@@ -19,6 +16,7 @@ function App() {
   const [lives, setLives] = useState(3);
   const [fishCaught, setFishCaught] = useState(0);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
+  const [bestScore, setBestScore] = useState(0);
 
   const [apiChallenge, setApiChallenge] = useState({
     type: "POINTS_BOOST",
@@ -27,6 +25,15 @@ function App() {
     rewardPoints: 0,
   });
   const [challengeCompleted, setChallengeCompleted] = useState(false);
+
+  // Sync player's best score whenever user or difficulty changes
+  useEffect(() => {
+    if (user) {
+      setBestScore(getBestScore(user.username, difficulty));
+    } else {
+      setBestScore(0);
+    }
+  }, [user, difficulty]);
 
   // Award API sprint bonus when target fish count is reached
   useEffect(() => {
@@ -41,16 +48,18 @@ function App() {
     }
   }, [fishCaught, gameState, challengeCompleted, apiChallenge]);
 
-  // Trigger Game Over and save high score to localStorage
+  // Trigger Game Over and save per-level high score to scoreStorage
   useEffect(() => {
     if (lives <= 0 && gameState === "playing") {
       setGameState("gameover");
       if (user) {
-        const updatedUser = updateUserHighScore(user.username, score);
-        if (updatedUser) setUser({ ...updatedUser });
+        const isNewBest = saveScore(user.username, difficulty, score);
+        if (isNewBest) {
+          setBestScore(score);
+        }
       }
     }
-  }, [lives, gameState, score, user]);
+  }, [lives, gameState, score, user, difficulty]);
 
   const handleCatchFish = useCallback((points) => {
     setScore((prev) => prev + points);
@@ -71,14 +80,6 @@ function App() {
     setTimeout(() => setGameState("playing"), 0);
   }
 
-  function handleFinishGame() {
-    setGameState("gameover");
-    if (user) {
-      const updatedUser = updateUserHighScore(user.username, score);
-      if (updatedUser) setUser({ ...updatedUser });
-    }
-    }
-
   if (!user) {
     return <LoginScreen setUser={setUser} />;
   }
@@ -87,16 +88,14 @@ function App() {
     <div className="app-wrapper">
       <header className="hud-bar">
         <div>
-          <strong>Player:</strong> {user.username} |{" "}
-          <strong>Best:</strong> {user.highScore || 0}
+          <strong>Purrfect Catch</strong> | <strong>Player:</strong>{" "}
+          {user.username} | <strong>Best ({difficulty}):</strong> {bestScore}
         </div>
 
         <div className="hud-stats">
           <span>Score: {score}</span>
           <span>Lives: {"❤️".repeat(Math.max(0, lives))}</span>
-          <span className="level-badge">
-            {difficulty.toUpperCase()}
-          </span>
+          <span className="level-badge">{difficulty.toUpperCase()}</span>
         </div>
 
         <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
@@ -148,23 +147,24 @@ function App() {
         }}
       />
 
-   <FishCatCanvas
-  gameState={gameState}
-  onStartGame={handleStartGame}
-  onResumeGame={() => setGameState("playing")}
-  difficulty={difficulty}
-  onChangeDifficulty={setDifficulty}
-  score={score}
-  onCatchFish={handleCatchFish}
-  onDeductPoints={handleDeductPoints}
-  setLives={setLives}
-  bonusPoints={apiChallenge.bonusPerFish}
-/>
+      <FishCatCanvas
+        gameState={gameState}
+        onStartGame={handleStartGame}
+        onResumeGame={() => setGameState("playing")}
+        difficulty={difficulty}
+        onChangeDifficulty={setDifficulty}
+        score={score}
+        onCatchFish={handleCatchFish}
+        onDeductPoints={handleDeductPoints}
+        setLives={setLives}
+        bonusPoints={apiChallenge.bonusPerFish}
+      />
 
       <LeaderboardModal
         isOpen={showLeaderboard}
         onClose={() => setShowLeaderboard(false)}
         currentUsername={user.username}
+        difficulty={difficulty}
       />
     </div>
   );
