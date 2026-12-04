@@ -70,7 +70,7 @@ export default function ApiChallengePanel({
         onClick={fetchApiChallenge}
         disabled={loading}
       >
-        {loading ? "Fetching..." : "New API Challenge"}
+        {loading ? "Fetching..." : "Fun Fact About Cats!"}
       </button>
     </section>
   );
