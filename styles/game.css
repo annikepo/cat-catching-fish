@@ -155,6 +155,12 @@
     pointer-events: none;
 }
 
+/* Edin drew the faces at slightly different sizes,
+   so these widths keep the cat the same size when its face changes */
+.game__cat--yum {
+    width: 22.8%;
+}
+
 /* Fish: the illustrator's drawing, falling head first */
 .game__fish {
     position: absolute;
