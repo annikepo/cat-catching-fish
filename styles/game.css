@@ -161,6 +161,10 @@
     width: 22.8%;
 }
 
+.game__cat--ew {
+    width: 23.7%;
+}
+
 /* Fish: the illustrator's drawing, falling head first */
 .game__fish {
     position: absolute;
