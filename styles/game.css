@@ -158,11 +158,11 @@
 /* Edin drew the faces at slightly different sizes,
    so these widths keep the cat the same size when its face changes */
 .game__cat--yum {
-    width: 22.8%;
+    width: 23.7%;
 }
 
 .game__cat--ew {
-    width: 23.7%;
+    width: 22.8%;
 }
 
 /* Fish: the illustrator's drawing, falling head first */
