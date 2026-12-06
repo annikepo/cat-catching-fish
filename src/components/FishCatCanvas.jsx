@@ -58,9 +58,24 @@ const addFish = (game, level) => {
         x: 5 + Math.random() * 90,
         y: 0,
         type: isBone ? "bone" : "fish",
+
+        // Movement (based on Anni's version): fish wiggle as they fall
+        angle: Math.random() * Math.PI * 2,
+        spin: 0.1,
+        swaySize: isBone ? 0 : 0.22, // how far it drifts left and right
+        swaySpeed: 0.25 + Math.random() * 0.25, // how quickly it drifts
     };
 
     return { ...game, fish: [...game.fish, newFish], nextId: game.nextId + 1 };
+};
+
+/* How much to turn a fish: a little wiggle back and forth */
+const getTurn = (fish) => {
+    if (fish.type === "bone") {
+        return 0;
+    }
+
+    return Math.sin(fish.angle) * 0.18;
 };
 
 /* Move every fish down one step and check if the cat caught it */
@@ -78,6 +93,10 @@ const moveFish = (game, level) => {
 
     for (const fish of game.fish) {
         const newY = fish.y + speed;
+        const angle = fish.angle + fish.spin;
+
+        // Drift a little left and right in a wave (but stay inside the game area)
+        const newX = Math.min(97, Math.max(3, fish.x + Math.sin(newY * fish.swaySpeed) * fish.swaySize));
 
         // Is the fish above the cat's mouth, and did it just reach the mouth?
         const isAboveMouth = Math.abs(fish.x - game.catX) < MOUTH_WIDTH / 2;
@@ -98,7 +117,7 @@ const moveFish = (game, level) => {
                 message = "Missed!";
             }
         } else {
-            fishLeft.push({ ...fish, y: newY });
+            fishLeft.push({ ...fish, x: newX, y: newY, angle: angle });
         }
     }
 
@@ -217,7 +236,11 @@ function FishCatCanvas({ difficulty, challengeGoal, onGameOver }) {
                         src={fish.type === "bone" ? boneImage : fishImage}
                         alt={fish.type === "bone" ? "Fish bone" : "Fish"}
                         draggable="false"
-                        style={{ left: fish.x + "%", top: fish.y + "%" }}
+                        style={{
+                            left: fish.x + "%",
+                            top: fish.y + "%",
+                            transform: `translate(-50%, -100%) rotate(${getTurn(fish)}rad)`,
+                        }}
                     />
                 ))}
 
