@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { LEVELS } from "../Utils/gameLevels";
 import catImage from "../assets/cat.character.svg";
 import catYumImage from "../assets/cat.yum.svg";
+import catEwImage from "../assets/cat.ew.svg";
 import fishImage from "../assets/fish.png";
 import boneImage from "../assets/fish-bone.png";
 
@@ -41,6 +42,7 @@ const playBoneSound = () => {
 const CAT_FACES = {
     normal: catImage,
     yum: catYumImage, // after eating a fish
+    ew: catEwImage, // after eating a fish bone
 };
 
 /* Game settings (all positions are in % of the game area) */
@@ -51,6 +53,7 @@ const CATCH_LINE = 93; // how far down the cat's mouth is (a fish's head has to 
 const START_LIVES = 9; // a cat has 9 lives
 const GAME_SECONDS = 60; // how long one game lasts
 const YUM_STEPS = 30; // how long the yum face shows (30 steps x 20 ms = 0.6 seconds)
+const EW_STEPS = 40; // how long the ew face shows (0.8 seconds)
 
 /* Start values for a new game */
 const startGame = {
@@ -160,6 +163,8 @@ const moveFish = (game, level) => {
                 lives -= 1;
                 bonesEaten += 1;
                 message = "Fish bone! -1 life";
+                face = "ew";
+                faceSteps = EW_STEPS;
             }
         } else if (newY > 100) {
             // Fell out of the bottom (only fish cost a life)
