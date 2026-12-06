@@ -2,11 +2,46 @@
 import { useEffect, useState } from "react";
 import { LEVELS } from "../Utils/gameLevels";
 import catImage from "../assets/cat.character.svg";
+import catYumImage from "../assets/cat.yum.svg";
 import fishImage from "../assets/fish.png";
 import boneImage from "../assets/fish-bone.png";
 
 /* Sound when you catch a fish */
 const catchSound = new Audio("/assets/coin.mp3");
+
+/* Sound when the cat eats a fish bone (Anni's sound, made by the browser, no file needed) */
+const playBoneSound = () => {
+    try {
+        const audio = new (window.AudioContext || window.webkitAudioContext)();
+        const now = audio.currentTime;
+
+        const tone = audio.createOscillator();
+        const volume = audio.createGain();
+        tone.type = "sawtooth";
+
+        // Two low notes going down: "bwomp"
+        tone.frequency.setValueAtTime(196, now);
+        tone.frequency.setValueAtTime(130.81, now + 0.12);
+
+        // Start loud, then fade out
+        volume.gain.setValueAtTime(0.22, now);
+        volume.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+        tone.connect(volume);
+        volume.connect(audio.destination);
+
+        tone.start(now);
+        tone.stop(now + 0.35);
+    } catch {
+        // Some browsers block sound until you click the page, so just skip it
+    }
+};
+
+/* Edin's cat faces */
+const CAT_FACES = {
+    normal: catImage,
+    yum: catYumImage, // after eating a fish
+};
 
 /* Game settings (all positions are in % of the game area) */
 const CAT_WIDTH = 22; // how wide the cat is
@@ -15,6 +50,7 @@ const MOUTH_WIDTH = 10; // how wide the cat's mouth is (fish have to land in her
 const CATCH_LINE = 93; // how far down the cat's mouth is (a fish's head has to reach it)
 const START_LIVES = 9; // a cat has 9 lives
 const GAME_SECONDS = 60; // how long one game lasts
+const YUM_STEPS = 30; // how long the yum face shows (30 steps x 20 ms = 0.6 seconds)
 
 /* Start values for a new game */
 const startGame = {
@@ -24,6 +60,9 @@ const startGame = {
     lives: START_LIVES,
     timeLeft: GAME_SECONDS,
     message: "",
+    bonesEaten: 0,
+    face: "normal",
+    faceSteps: 0, // counts down, then the face goes back to normal
     nextId: 1,
 };
 
@@ -85,8 +124,17 @@ const moveFish = (game, level) => {
         return game;
     }
 
-    let { score, lives, message } = game;
+    let { score, lives, message, bonesEaten, face, faceSteps } = game;
     const fishLeft = [];
+
+    // Count down the face, then go back to the normal face
+    if (faceSteps > 0) {
+        faceSteps -= 1;
+
+        if (faceSteps === 0) {
+            face = "normal";
+        }
+    }
 
     // Fish fall faster as your score goes up
     const speed = level.speed + score * 0.02;
@@ -106,8 +154,11 @@ const moveFish = (game, level) => {
             if (fish.type === "fish") {
                 score += 1;
                 message = "+1";
+                face = "yum";
+                faceSteps = YUM_STEPS;
             } else {
                 lives -= 1;
+                bonesEaten += 1;
                 message = "Fish bone! -1 life";
             }
         } else if (newY > 100) {
@@ -121,7 +172,16 @@ const moveFish = (game, level) => {
         }
     }
 
-    return { ...game, fish: fishLeft, score: score, lives: lives, message: message };
+    return {
+        ...game,
+        fish: fishLeft,
+        score: score,
+        lives: lives,
+        message: message,
+        bonesEaten: bonesEaten,
+        face: face,
+        faceSteps: faceSteps,
+    };
 };
 
 function FishCatCanvas({ difficulty, challengeGoal, onGameOver }) {
@@ -192,6 +252,13 @@ function FishCatCanvas({ difficulty, challengeGoal, onGameOver }) {
         }
     }, [game.score]);
 
+    /* Play the bone sound every time the cat eats a fish bone */
+    useEffect(() => {
+        if (game.bonesEaten > 0) {
+            playBoneSound();
+        }
+    }, [game.bonesEaten]);
+
     /* Mouse or finger: the cat follows the pointer */
     const handlePointerMove = (event) => {
         const area = event.currentTarget.getBoundingClientRect();
@@ -245,8 +312,8 @@ function FishCatCanvas({ difficulty, challengeGoal, onGameOver }) {
                 ))}
 
                 <img
-                    className="game__cat"
-                    src={catImage}
+                    className={`game__cat game__cat--${game.face}`}
+                    src={CAT_FACES[game.face]}
                     alt="Cat"
                     draggable="false"
                     style={{ left: game.catX + "%" }}
