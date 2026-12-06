@@ -156,13 +156,10 @@
 }
 
 /* Edin drew the faces at slightly different sizes,
-   so these widths keep the cat the same size when its face changes */
-.game__cat--yum {
-    width: 23.7%;
-}
-
+   so this width keeps the cat the same size when its face changes
+   (the yay face is the same size as the normal cat, so it needs nothing extra) */
 .game__cat--ew {
-    width: 22.8%;
+    width: 23.7%;
 }
 
 /* Fish: the illustrator's drawing, falling head first */

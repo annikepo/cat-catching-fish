@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { LEVELS } from "../Utils/gameLevels";
 import catImage from "../assets/cat.character.svg";
-import catYumImage from "../assets/cat.yum.svg";
+import catYayImage from "../assets/cat.yay.svg";
 import catEwImage from "../assets/cat.ew.svg";
 import fishImage from "../assets/fish.png";
 import boneImage from "../assets/fish-bone.png";
@@ -41,7 +41,7 @@ const playBoneSound = () => {
 /* Edin's cat faces */
 const CAT_FACES = {
     normal: catImage,
-    yum: catYumImage, // after eating a fish
+    yay: catYayImage, // after eating a fish
     ew: catEwImage, // after eating a fish bone
 };
 
@@ -52,7 +52,7 @@ const MOUTH_WIDTH = 10; // how wide the cat's mouth is (fish have to land in her
 const CATCH_LINE = 93; // how far down the cat's mouth is (a fish's head has to reach it)
 const START_LIVES = 9; // a cat has 9 lives
 const GAME_SECONDS = 60; // how long one game lasts
-const YUM_STEPS = 30; // how long the yum face shows (30 steps x 20 ms = 0.6 seconds)
+const YAY_STEPS = 30; // how long the yay face shows (30 steps x 20 ms = 0.6 seconds)
 const EW_STEPS = 40; // how long the ew face shows (0.8 seconds)
 
 /* Start values for a new game */
@@ -157,8 +157,8 @@ const moveFish = (game, level) => {
             if (fish.type === "fish") {
                 score += 1;
                 message = "+1";
-                face = "yum";
-                faceSteps = YUM_STEPS;
+                face = "yay";
+                faceSteps = YAY_STEPS;
             } else {
                 lives -= 1;
                 bonesEaten += 1;
