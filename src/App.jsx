@@ -7,6 +7,7 @@ import { getCurrentUser, logOut } from "./Utils/localStorageAuth";
 import { getBestScore, saveScore } from "./Utils/scoreStorage";
 import { LEVELS } from "./Utils/gameLevels";
 import catImage from "./assets/cat.character.svg";
+import catYayImage from "./assets/cat.yay.svg";
 import fishImage from "./assets/fish.png";
 import boneImage from "./assets/fish-bone.png";
 
@@ -122,6 +123,9 @@ function App() {
                 {/* Game over */}
                 {screen === "gameOver" && (
                     <section className="menu">
+                        {/* Edin's happy cat when you beat your best score */}
+                        {isNewBest && <img className="menu__cat" src={catYayImage} alt="Happy cat" />}
+
                         <h2 className="menu__title">{endReason}</h2>
                         <p className="menu__score">You caught {lastScore} fish</p>
                         <p>Level: {LEVELS[difficulty].name}</p>
