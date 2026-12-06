@@ -59,20 +59,20 @@ const addFish = (game, level) => {
         y: 0,
         type: isBone ? "bone" : "fish",
 
-        // Movement (based on Anni's version): fish wiggle as they fall
+        // Movement (based on Anni's version): fish wiggle, bones spin round
         angle: Math.random() * Math.PI * 2,
-        spin: 0.1,
-        swaySize: isBone ? 0 : 0.22, // how far it drifts left and right
+        spin: isBone ? (Math.random() > 0.5 ? 1 : -1) * (0.04 + Math.random() * 0.05) : 0.1,
+        swaySize: isBone ? 0.09 : 0.22, // how far it drifts left and right
         swaySpeed: 0.25 + Math.random() * 0.25, // how quickly it drifts
     };
 
     return { ...game, fish: [...game.fish, newFish], nextId: game.nextId + 1 };
 };
 
-/* How much to turn a fish: a little wiggle back and forth */
+/* How much to turn a fish or bone: fish wiggle a little, bones spin all the way round */
 const getTurn = (fish) => {
     if (fish.type === "bone") {
-        return 0;
+        return fish.angle;
     }
 
     return Math.sin(fish.angle) * 0.18;
