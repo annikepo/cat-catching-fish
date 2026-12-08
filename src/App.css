@@ -138,7 +138,6 @@ body {
   width: 100%;
   flex: 1;
   min-height: 0;
-  max-height: 72vh;
   background-color: #451a03;
   background-position: center bottom;
   background-repeat: no-repeat;
@@ -278,34 +277,29 @@ body {
 
 html,
 body,
-#root {
+#root,
+#root > div,
+.app-wrapper {
   margin: 0 !important;
   padding: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
-  overflow: hidden !important;
-}
-
-.app-wrapper {
   width: 100vw !important;
   height: 100vh !important;
+  min-height: 100vh !important;
   max-width: none !important;
-  margin: 0 !important;
-  padding: 0 !important;
   display: flex !important;
   flex-direction: column !important;
   gap: 0 !important;
+  overflow: hidden !important;
 }
 
 .canvas-wrapper {
-  flex: 1 !important;
+  flex: 1 1 auto !important;
   width: 100% !important;
+  height: 100% !important;
   max-width: none !important;
   min-height: 0 !important;
   margin: 0 !important;
+  padding: 0 !important;
   border-radius: 0 !important;
   background-color: #7dd3fc !important;
-  background-size: cover !important;
-  background-position: center bottom !important;
-  background-repeat: no-repeat !important;
 }

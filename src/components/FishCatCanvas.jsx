@@ -621,11 +621,12 @@ function drawAnimatedHarborBg(ctx, width, height, frame) {
   }
 
   // 6. Crisp wooden harbor pier across the bottom
-  const pierY = height - 38;
+  const pierHeight = 85;
+  const pierY = height - pierHeight;
   ctx.fillStyle = "#d97706";
-  ctx.fillRect(0, pierY, width, 38);
+  ctx.fillRect(0, pierY, width, pierHeight);
   ctx.fillStyle = "#f59e0b";
-  ctx.fillRect(0, pierY, width, 8);
+  ctx.fillRect(0, pierY, width, 12);
 
   // Pier plank lines & outline
   ctx.strokeStyle = "#78350f";
