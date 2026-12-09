@@ -22,8 +22,8 @@ body {
   flex-direction: column;
   gap: 0;
   overflow: hidden;
+  background: #7dd3fc; /* Blends seamlessly into the top of the harbor sky */
 }
-
 
 /* Header HUD */
 .hud-bar {
@@ -34,9 +34,10 @@ body {
   gap: 10px;
   background: #ffffff;
   padding: 12px 18px;
-  border-radius: 0;
+  border-bottom: 2px solid rgba(14, 116, 144, 0.22);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   flex-shrink: 0;
+  z-index: 10;
 }
 
 .hud-stats {
@@ -97,11 +98,15 @@ body {
   align-items: center;
   gap: 12px;
   background: #fef9c3;
-  border-top: 2px solid #fde047;
-  border-bottom: 2px solid #fde047;
+  backdrop-filter: blur(6px);
+  border: 2px solid #f59e0b;
+  margin: 8px 16px;
   padding: 10px 20px;
-  border-radius: 0;
+  border-radius: 14px;
+  box-shadow: 0 4px 12px rgba(120, 53, 15, 0.14);
   flex-shrink: 0;
+  z-index: 10;
+  color: #78350f;
 }
 
 .api-details {
@@ -109,6 +114,8 @@ body {
   min-width: 240px;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  text-align: center;
   gap: 4px;
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { drawAnimatedHarborBg } from "./canvas/drawHarborBg";
 import { drawFish, drawBoot, drawFishBone, drawFullTabbyCat } from "./canvas/drawEntities";
 
@@ -116,6 +116,8 @@ export default function FishCatCanvas({
   const prevCatXRef = useRef(355);
   const catYOffsetRef = useRef(0);
   const catVelocityYRef = useRef(0);
+  const [isMuted, setIsMuted] = useState(false);
+  const isMutedRef = useRef(false);
 
   function triggerJump() {
     if (gameState !== "playing" || catYOffsetRef.current > 0) return;
@@ -332,7 +334,7 @@ export default function FishCatCanvas({
         if (hitCat) {
           if (isHazard) {
             // Boots & Bones: deduct 1 ❤️ life!
-            playHazardSound();
+            if (!isMutedRef.current) playHazardSound();
             comboRef.current = 0;
             hurtTimerRef.current = 24;
             shakeTimerRef.current = 12;
@@ -352,7 +354,7 @@ export default function FishCatCanvas({
             });
           } else if (item.type === "golden") {
             // Big Golden Fish: grants +1 extra life and says "Meow!"
-            playMeowSound();
+            if (!isMutedRef.current) playMeowSound();
             comboRef.current += 1;
             caughtInRoundRef.current += 1;
             meowTimerRef.current = 45;
@@ -376,7 +378,7 @@ export default function FishCatCanvas({
             // Regular Blue Fish: grants +points
             comboRef.current += 1;
             caughtInRoundRef.current += 1;
-            playFishSound(comboRef.current);
+            if (!isMutedRef.current) playFishSound(comboRef.current);
 
             const comboMultiplier =
               comboRef.current >= 5 ? 2 : comboRef.current >= 3 ? 1.5 : 1;
@@ -558,6 +560,30 @@ export default function FishCatCanvas({
           </div>
         </div>
       )}
+      <button
+        type="button"
+        onClick={() => {
+          const next = !isMuted;
+          setIsMuted(next);
+          isMutedRef.current = next;
+        }}
+        style={{
+          position: "absolute",
+          top: "14px",
+          left: "14px",
+          zIndex: 15,
+          background: "rgba(15, 23, 42, 0.72)",
+          color: "#ffffff",
+          border: "none",
+          borderRadius: "999px",
+          padding: "6px 12px",
+          fontWeight: "bold",
+          cursor: "pointer",
+        }}
+        title={isMuted ? "Unmute sound" : "Mute sound"}
+      >
+        {isMuted ? "🔇 Muted" : "🔊 Sound"}
+      </button>
     </div>
   );
 }
