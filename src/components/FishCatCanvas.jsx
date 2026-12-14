@@ -8,11 +8,27 @@ const DIFFICULTY_SETTINGS = {
   hard: { baseSpeed: 5.2, speedRange: 2.4, spawnEvery: 27, label: "Hard" },
 };
 
+const LOGICAL_HEIGHT = 500;
+
+// Reuse a single AudioContext across all sound effects to prevent browser lag/limits
+let sharedAudioCtx = null;
+function getAudioContext() {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!sharedAudioCtx) {
+    sharedAudioCtx = new AudioCtx();
+  }
+  if (sharedAudioCtx.state === "suspended") {
+    sharedAudioCtx.resume().catch(() => {});
+  }
+  return sharedAudioCtx;
+}
+
 // Synthesized Web Audio "Meow!" sound when catching a big golden fish
 function playMeowSound() {
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    const ctx = new AudioCtx();
+    const ctx = getAudioContext();
+    if (!ctx) return;
     const now = ctx.currentTime;
 
     const osc = ctx.createOscillator();
@@ -20,7 +36,6 @@ function playMeowSound() {
     const gain = ctx.createGain();
 
     osc.type = "triangle";
-    // Classic cat "me-OW-w" pitch contour
     osc.frequency.setValueAtTime(520, now);
     osc.frequency.exponentialRampToValueAtTime(860, now + 0.14);
     osc.frequency.exponentialRampToValueAtTime(440, now + 0.42);
@@ -47,8 +62,8 @@ function playMeowSound() {
 // Synthesized Web Audio point chime for regular blue fish
 function playFishSound(combo = 1) {
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    const ctx = new AudioCtx();
+    const ctx = getAudioContext();
+    if (!ctx) return;
     const now = ctx.currentTime;
 
     const osc = ctx.createOscillator();
@@ -74,8 +89,8 @@ function playFishSound(combo = 1) {
 
 function playHazardSound() {
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    const ctx = new AudioCtx();
+    const ctx = getAudioContext();
+    if (!ctx) return;
     const now = ctx.currentTime;
 
     const osc = ctx.createOscillator();
@@ -110,7 +125,14 @@ export default function FishCatCanvas({
   onChangeDifficulty,
   setLives,
 }) {
-  const canvasRef = useRef(null);
+ const canvasRef = useRef(null);
+  const sizeRef = useRef({
+    physicalW: 800,
+    physicalH: 500,
+    logicalW: 800,
+    logicalH: LOGICAL_HEIGHT,
+    scale: 1,
+  });
   const keysRef = useRef({ left: false, right: false });
   const catXRef = useRef(355);
   const prevCatXRef = useRef(355);
@@ -118,6 +140,12 @@ export default function FishCatCanvas({
   const catVelocityYRef = useRef(0);
   const [isMuted, setIsMuted] = useState(false);
   const isMutedRef = useRef(false);
+
+  // Keep latest callbacks in a ref so the animation loop never restarts on score/life updates
+  const callbacksRef = useRef({ onCatchFish, onDeductPoints, setLives, bonusPoints });
+  useEffect(() => {
+    callbacksRef.current = { onCatchFish, onDeductPoints, setLives, bonusPoints };
+  });
 
   function triggerJump() {
     if (gameState !== "playing" || catYOffsetRef.current > 0) return;
@@ -157,7 +185,7 @@ export default function FishCatCanvas({
   }, [gameState]);
 
   // Keyboard movement listeners
- useEffect(() => {
+  useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
         keysRef.current.left = true;
@@ -167,7 +195,9 @@ export default function FishCatCanvas({
       }
       if (e.key === " " || e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
         e.preventDefault();
-        triggerJump();
+        if (gameState === "playing" && catYOffsetRef.current <= 0) {
+          catVelocityYRef.current = -12;
+        }
       }
     };
     const handleKeyUp = (e) => {
@@ -187,7 +217,46 @@ export default function FishCatCanvas({
     };
   }, [gameState]);
 
- // Main dynamic game loop
+  // Keep canvas sized cleanly without resetting on every state update
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+   const updateSize = () => {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const physicalW = Math.round(rect.width * dpr);
+      const physicalH = Math.round(rect.height * dpr);
+      const logicalW = Math.max(
+        320,
+        Math.round(LOGICAL_HEIGHT * (rect.width / rect.height))
+      );
+      const scale = physicalH / LOGICAL_HEIGHT;
+
+      sizeRef.current = {
+        physicalW,
+        physicalH,
+        logicalW,
+        logicalH: LOGICAL_HEIGHT,
+        scale,
+      };
+
+      if (canvas.width !== physicalW || canvas.height !== physicalH) {
+  canvas.width = physicalW;
+  canvas.height = physicalH;
+
+      }
+    };
+
+    updateSize();
+    const observer = new ResizeObserver(updateSize);
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, []);
+
+  // Main dynamic game loop (only restarts when gameState or difficulty changes!)
   useEffect(() => {
     if (gameState !== "playing") return;
 
@@ -195,18 +264,6 @@ export default function FishCatCanvas({
     const ctx = canvas.getContext("2d");
     const settings = DIFFICULTY_SETTINGS[difficulty] || DIFFICULTY_SETTINGS.medium;
     let animationId;
-
-    const resizeCanvas = () => {
-      if (!canvas) return;
-      const rect = canvas.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        canvas.width = Math.round(rect.width);
-        canvas.height = Math.round(rect.height);
-      }
-    };
-    resizeCanvas();
-    const observer = new ResizeObserver(resizeCanvas);
-    observer.observe(canvas);
 
     function spawnParticles(x, y, colors) {
       for (let i = 0; i < 12; i++) {
@@ -225,8 +282,17 @@ export default function FishCatCanvas({
     }
 
     function loop() {
+     const { physicalW, physicalH, logicalW, logicalH, scale } = sizeRef.current;
+
+      // Sync physical buffer size right before drawing so a resize never leaves a blank frame
+      if (canvas.width !== physicalW || canvas.height !== physicalH) {
+        canvas.width = physicalW;
+        canvas.height = physicalH;
+      }
+
       frameCountRef.current++;
       ctx.save();
+      ctx.scale(scale, scale);
 
       // Screen shake on hazard impact
       if (shakeTimerRef.current > 0) {
@@ -236,14 +302,14 @@ export default function FishCatCanvas({
         ctx.translate(shakeX, shakeY);
       }
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      drawAnimatedHarborBg(ctx, canvas.width, canvas.height, frameCountRef.current);
+      ctx.clearRect(0, 0, logicalW, logicalH);
+      drawAnimatedHarborBg(ctx, logicalW, logicalH, frameCountRef.current);
 
       // Move cat
       const moveSpeed = difficulty === "hard" ? 9.5 : 8;
       if (keysRef.current.left) catXRef.current -= moveSpeed;
       if (keysRef.current.right) catXRef.current += moveSpeed;
-      catXRef.current = Math.max(0, Math.min(canvas.width - 90, catXRef.current));
+      catXRef.current = Math.max(0, Math.min(logicalW - 90, catXRef.current));
 
       // Jump gravity
       if (catYOffsetRef.current > 0 || catVelocityYRef.current !== 0) {
@@ -254,7 +320,7 @@ export default function FishCatCanvas({
           catVelocityYRef.current = 0;
         }
       }
-      const catBottomY = canvas.height - 10 - catYOffsetRef.current;
+      const catBottomY = logicalH - 10 - catYOffsetRef.current;
 
       const deltaX = catXRef.current - prevCatXRef.current;
       const moveDir = Math.max(-1, Math.min(1, deltaX / 4));
@@ -276,7 +342,7 @@ export default function FishCatCanvas({
         else if (rand > 0.82) type = "golden";
 
         itemsRef.current.push({
-          x: 40 + Math.random() * (canvas.width - 100),
+          x: 40 + Math.random() * (logicalW - 100),
           y: -30,
           speed:
             (type === "golden" ? settings.baseSpeed + 1.1 : settings.baseSpeed) +
@@ -300,7 +366,7 @@ export default function FishCatCanvas({
         item.y += item.speed;
         item.angle += item.spinSpeed;
         item.x += Math.sin(item.y * item.swaySpeed) * item.swayAmplitude;
-        item.x = Math.max(10, Math.min(canvas.width - 55, item.x));
+        item.x = Math.max(10, Math.min(logicalW - 55, item.x));
 
         if (item.type === "bone") {
           drawFishBone(ctx, item.x, item.y, item.angle);
@@ -317,14 +383,14 @@ export default function FishCatCanvas({
         // Open cat mouth when any fish drops close
         if (
           !isHazard &&
-          item.y > canvas.height - 210 &&
-          item.y < canvas.height - 45 &&
+          item.y > logicalH - 210 &&
+          item.y < logicalH - 45 &&
           Math.abs(item.x - (catXRef.current + 25)) < 85
         ) {
           fishNearby = true;
         }
 
-       // Hitbox moves up with the jumping cat
+        // Hitbox moves up with the jumping cat
         const hitCat =
           item.y > catBottomY - 105 &&
           item.y < catBottomY - 2 &&
@@ -333,35 +399,33 @@ export default function FishCatCanvas({
 
         if (hitCat) {
           if (isHazard) {
-            // Boots & Bones: deduct 1 ❤️ life!
             if (!isMutedRef.current) playHazardSound();
             comboRef.current = 0;
             hurtTimerRef.current = 24;
             shakeTimerRef.current = 12;
-            setLives((prev) => prev - 1);
+            callbacksRef.current.setLives((prev) => prev - 1);
 
-            spawnParticles(catXRef.current + 45, canvas.height - 75, [
+            spawnParticles(catXRef.current + 45, logicalH - 75, [
               "#ef4444",
               "#fca5a5",
               "#ffffff",
             ]);
             popupsRef.current.push({
               x: catXRef.current + 12,
-              y: canvas.height - 125,
+              y: logicalH - 125,
               text: item.type === "bone" ? "Bone! -1 ❤️" : "Boot! -1 ❤️",
               color: "#f87171",
               life: 34,
             });
           } else if (item.type === "golden") {
-            // Big Golden Fish: grants +1 extra life and says "Meow!"
             if (!isMutedRef.current) playMeowSound();
             comboRef.current += 1;
             caughtInRoundRef.current += 1;
             meowTimerRef.current = 45;
             mouthOpenTimerRef.current = 18;
-            setLives((prev) => Math.min(5, prev + 1));
+            callbacksRef.current.setLives((prev) => Math.min(5, prev + 1));
 
-            spawnParticles(catXRef.current + 45, canvas.height - 95, [
+            spawnParticles(catXRef.current + 45, logicalH - 95, [
               "#facc15",
               "#fb7185",
               "#fef08a",
@@ -369,13 +433,12 @@ export default function FishCatCanvas({
             ]);
             popupsRef.current.push({
               x: catXRef.current + 10,
-              y: canvas.height - 135,
+              y: logicalH - 135,
               text: "+1 ❤️ Life!",
               color: "#fb7185",
               life: 38,
             });
           } else {
-            // Regular Blue Fish: grants +points
             comboRef.current += 1;
             caughtInRoundRef.current += 1;
             if (!isMutedRef.current) playFishSound(comboRef.current);
@@ -383,20 +446,20 @@ export default function FishCatCanvas({
             const comboMultiplier =
               comboRef.current >= 5 ? 2 : comboRef.current >= 3 ? 1.5 : 1;
             const hardBonus = difficulty === "hard" ? 5 : 0;
-            const basePts = 10 + bonusPoints + hardBonus;
+            const basePts = 10 + (callbacksRef.current.bonusPoints || 0) + hardBonus;
             const pts = Math.round(basePts * comboMultiplier);
 
-            onCatchFish(pts);
+            callbacksRef.current.onCatchFish(pts);
             mouthOpenTimerRef.current = 16;
 
-            spawnParticles(catXRef.current + 45, canvas.height - 85, [
+            spawnParticles(catXRef.current + 45, logicalH - 85, [
               "#38bdf8",
               "#bae6fd",
               "#fef08a",
             ]);
             popupsRef.current.push({
               x: catXRef.current + 18,
-              y: canvas.height - 125,
+              y: logicalH - 125,
               text:
                 comboRef.current >= 3
                   ? `+${pts}! (${comboRef.current}x)`
@@ -408,14 +471,14 @@ export default function FishCatCanvas({
           return false;
         }
 
-        return item.y < canvas.height + 30;
+        return item.y < logicalH + 30;
       });
 
       if (mouthOpenTimerRef.current > 0) mouthOpenTimerRef.current--;
       if (hurtTimerRef.current > 0) hurtTimerRef.current--;
       if (meowTimerRef.current > 0) meowTimerRef.current--;
 
-     // Draw 2D HTML Canvas full-body standing Tabby Cat
+      // Draw 2D HTML Canvas full-body standing Tabby Cat
       drawFullTabbyCat(ctx, catXRef.current, catBottomY, {
         isMouthOpen:
           fishNearby ||
@@ -453,16 +516,20 @@ export default function FishCatCanvas({
         return p.life > 0;
       });
 
-      // Live Combo Badge
+      // Live Combo Badge (with fallback for older Safari)
       if (comboRef.current >= 2) {
         ctx.font = "bold 18px sans-serif";
         ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
         ctx.beginPath();
-        ctx.roundRect(canvas.width - 145, 14, 130, 34, 17);
+        if (ctx.roundRect) {
+          ctx.roundRect(logicalW - 145, 14, 130, 34, 17);
+        } else {
+          ctx.rect(logicalW - 145, 14, 130, 34);
+        }
         ctx.fill();
 
         ctx.fillStyle = comboRef.current >= 5 ? "#facc15" : "#38bdf8";
-        ctx.fillText(`🔥 ${comboRef.current}x Combo!`, canvas.width - 132, 37);
+        ctx.fillText(`🔥 ${comboRef.current}x Combo!`, logicalW - 132, 37);
       }
 
       ctx.restore();
@@ -470,27 +537,23 @@ export default function FishCatCanvas({
     }
 
     animationId = requestAnimationFrame(loop);
-    return () => {
-  cancelAnimationFrame(animationId);
-  observer.disconnect();
-};
-  }, [gameState, difficulty, bonusPoints, onCatchFish, onDeductPoints, setLives]);
+    return () => cancelAnimationFrame(animationId);
+  }, [gameState, difficulty]);
 
   // Responsive touch/mouse drag support
   function handlePointerMove(e) {
     if (gameState !== "playing" || !canvasRef.current) return;
     const rect = canvasRef.current.getBoundingClientRect();
-    const scaleX = canvasRef.current.width / rect.width;
-    const pointerX = (e.clientX - rect.left) * scaleX;
+   const { logicalW } = sizeRef.current;
+    const pointerX = ((e.clientX - rect.left) / rect.width) * logicalW;
     catXRef.current = Math.max(
       0,
-      Math.min(canvasRef.current.width - 90, pointerX - 45)
+      Math.min(logicalW - 90, pointerX - 45)
     );
   }
 
   return (
-  
-      <div className="canvas-wrapper">
+    <div className="canvas-wrapper">
       <canvas
         ref={canvasRef}
         onPointerMove={handlePointerMove}
@@ -560,6 +623,7 @@ export default function FishCatCanvas({
           </div>
         </div>
       )}
+
       <button
         type="button"
         onClick={() => {

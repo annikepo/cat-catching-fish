@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import LoginScreen from "./components/LoginScreen";
 import ApiChallengePanel from "./components/ApiChallengePanel";
 import FishCatCanvas from "./components/FishCatCanvas";
@@ -16,7 +16,6 @@ function App() {
   const [lives, setLives] = useState(3);
   const [fishCaught, setFishCaught] = useState(0);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
-  const [bestScore, setBestScore] = useState(0);
 
   const [apiChallenge, setApiChallenge] = useState({
     type: "POINTS_BOOST",
@@ -26,49 +25,57 @@ function App() {
   });
   const [challengeCompleted, setChallengeCompleted] = useState(false);
 
-  // Sync player's best score whenever user or difficulty changes
-  useEffect(() => {
-    if (user) {
-      setBestScore(getBestScore(user.username, difficulty));
-    } else {
-      setBestScore(0);
-    }
-  }, [user, difficulty]);
+  // Derived directly during render — no useEffect needed!
+  const bestScore = user ? getBestScore(user.username, difficulty) : 0;
 
-  // Award API sprint bonus when target fish count is reached
-  useEffect(() => {
-    if (
-      gameState === "playing" &&
-      !challengeCompleted &&
-      apiChallenge.type === "FISH_SPRINT" &&
-      fishCaught >= apiChallenge.targetFish
-    ) {
-      setChallengeCompleted(true);
-      setScore((prev) => prev + apiChallenge.rewardPoints);
-    }
-  }, [fishCaught, gameState, challengeCompleted, apiChallenge]);
-
-  // Trigger Game Over and save per-level high score to scoreStorage
-  useEffect(() => {
-    if (lives <= 0 && gameState === "playing") {
-      setGameState("gameover");
-      if (user) {
-        const isNewBest = saveScore(user.username, difficulty, score);
-        if (isNewBest) {
-          setBestScore(score);
-        }
-      }
-    }
-  }, [lives, gameState, score, user, difficulty]);
-
-  const handleCatchFish = useCallback((points) => {
-    setScore((prev) => prev + points);
-    setFishCaught((prev) => prev + 1);
+  // Stable callback so ApiChallengePanel never re-fetches on score/life updates
+  const handleSetChallenge = useCallback((newChallenge) => {
+    setApiChallenge(newChallenge);
+    setChallengeCompleted(false);
   }, []);
+
+  const handleCatchFish = useCallback(
+    (points) => {
+      const nextFish = fishCaught + 1;
+      setFishCaught(nextFish);
+
+      let totalEarned = points;
+      if (
+        !challengeCompleted &&
+        apiChallenge.type === "FISH_SPRINT" &&
+        nextFish >= apiChallenge.targetFish
+      ) {
+        setChallengeCompleted(true);
+        totalEarned += apiChallenge.rewardPoints;
+      }
+
+      setScore((prev) => prev + totalEarned);
+    },
+    [fishCaught, challengeCompleted, apiChallenge]
+  );
 
   const handleDeductPoints = useCallback((penalty) => {
     setScore((prev) => Math.max(0, prev - penalty));
   }, []);
+
+  // Wraps setLives so game-over and saveScore run right when lives reach 0
+  const handleLivesChange = useCallback(
+    (updater) => {
+      setLives((prevLives) => {
+        const nextLives =
+          typeof updater === "function" ? updater(prevLives) : updater;
+
+        if (nextLives <= 0 && gameState === "playing") {
+          setGameState("gameover");
+          if (user) {
+            saveScore(user.username, difficulty, score);
+          }
+        }
+        return nextLives;
+      });
+    },
+    [gameState, user, difficulty, score]
+  );
 
   function handleStartGame() {
     setScore(0);
@@ -138,14 +145,7 @@ function App() {
         </div>
       </header>
 
-      <ApiChallengePanel
-        fishCaught={fishCaught}
-        challengeCompleted={challengeCompleted}
-        onSetChallenge={(newChallenge) => {
-          setApiChallenge(newChallenge);
-          setChallengeCompleted(false);
-        }}
-      />
+      <ApiChallengePanel onSetChallenge={handleSetChallenge} />
 
       <FishCatCanvas
         gameState={gameState}
@@ -156,7 +156,7 @@ function App() {
         score={score}
         onCatchFish={handleCatchFish}
         onDeductPoints={handleDeductPoints}
-        setLives={setLives}
+        setLives={handleLivesChange}
         bonusPoints={apiChallenge.bonusPerFish}
       />
 

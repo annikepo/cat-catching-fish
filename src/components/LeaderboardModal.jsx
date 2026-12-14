@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { getLeaderboard } from "../Utils/scoreStorage";
 
 export default function LeaderboardModal({
@@ -7,22 +7,25 @@ export default function LeaderboardModal({
   currentUsername,
   difficulty = "medium",
 }) {
-  const [selectedLevel, setSelectedLevel] = useState(difficulty);
+  const [manualLevel, setManualLevel] = useState(null);
 
-  useEffect(() => {
-    setSelectedLevel(difficulty);
-  }, [difficulty, isOpen]);
-
+ 
   if (!isOpen) return null;
+  
+  const activeLevel = manualLevel ?? difficulty;
+  const topPlayers = getLeaderboard(activeLevel);
 
-  const topPlayers = getLeaderboard(selectedLevel);
+  function handleClose() {
+    setManualLevel(null);
+    onClose();
+  }
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-backdrop" onClick={handleClose}>
       <div className="card modal-box" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2>🏆 Top 5 Leaderboard</h2>
-          <button type="button" className="btn btn-secondary" onClick={onClose}>
+          <button type="button" className="btn btn-secondary" onClick={handleClose}>
             ✕
           </button>
         </div>
@@ -40,9 +43,9 @@ export default function LeaderboardModal({
               key={level}
               type="button"
               className={`btn ${
-                selectedLevel === level ? "btn-primary" : "btn-secondary"
+                manualLevel === level ? "btn-primary" : "btn-secondary"
               }`}
-              onClick={() => setSelectedLevel(level)}
+              onClick={() => setManualLevel(level)}
             >
               {level.charAt(0).toUpperCase() + level.slice(1)}
             </button>
@@ -51,7 +54,7 @@ export default function LeaderboardModal({
 
         {topPlayers.length === 0 ? (
           <p>
-            No scores recorded for <strong>{selectedLevel}</strong> yet. Play a
+            No scores recorded for <strong>{activeLevel}</strong> yet. Play a
             round to set the first record!
           </p>
         ) : (
