@@ -9,13 +9,10 @@ body {
   background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
   color: #1e293b;
   width: 100%;
-  height: 100dvh;
+  min-height: 100svh;
   margin: 0;
   padding: 0;
-  display: flex;
   overflow: hidden;
-  justify-content: center;
-  align-items: center;
   
 }
 
@@ -29,12 +26,12 @@ body {
 /* Main Game Container */
 .app-wrapper {
   width: 100%;
-  max-width: 900px;
-  height: calc(100vh - 24px);
-  max-height: 760px;
+  max-width: 100%;
+  height: 100dvh;
+  max-height: none;
   display: flex;
   flex-direction: column;
-  border-radius: 18px;
+  border-radius: 0;
   overflow: hidden;
   box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18);
   background: #7dd3fc;
@@ -271,11 +268,7 @@ body {
 
 /* Tablet layout */
 @media (max-width: 900px) {
-  body {
-    padding: 0;
-  }
-
-  .hud-bar,
+ .hud-bar,
   .api-panel {
     padding: 8px 14px;
   }
@@ -301,16 +294,18 @@ body {
 /* Phone layout */
 @media (max-width: 600px) {
   .hud-bar {
-    padding: 8px 10px;
-    font-size: 0.9rem;
+    padding: 6px 10px;
+    gap: 6px;
+    font-size: 0.85rem;
   }
 
   .hud-stats {
     font-size: 0.95rem;
-    gap: 10px;
+    gap: 8px;
   }
 
   .api-panel {
-    padding: 8px 10px;
+    margin: 4px 8px;
+    padding: 6px 10px;
   }
 }
