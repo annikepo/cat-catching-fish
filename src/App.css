@@ -4,16 +4,16 @@
   padding: 0;
   font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
 }
+
 html,
 body {
-  background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+  background-color: var(--secondary-bg-color, #0c3b5e);
   color: #1e293b;
   width: 100%;
-  min-height: 100dvh;
+  min-height: 100svh;
   margin: 0;
   padding: 0;
-  overflow: hidden;
-  
+  overflow-x: hidden;
 }
 
 #root {
@@ -33,7 +33,6 @@ body {
   flex-direction: column;
   border-radius: 0;
   overflow: hidden;
-  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18);
   background: #7dd3fc;
 }
 
@@ -268,28 +267,11 @@ body {
 
 /* Tablet layout */
 @media (max-width: 900px) {
- .hud-bar,
-  .api-panel {
-    padding: 8px 14px;
-  }
-}
-/* Main Game Container */
-.app-wrapper {
-  width: 100%;
-  max-width: 100%;
-  height: 100dvh;
-  max-height: none;
-  display: flex;
-  flex-direction: column;
-  border-radius: 0;
-  overflow: hidden;
-  background: #7dd3fc;
-}
-
   .hud-bar,
   .api-panel {
     padding: 8px 14px;
   }
+}
 
 /* Phone layout */
 @media (max-width: 600px) {
