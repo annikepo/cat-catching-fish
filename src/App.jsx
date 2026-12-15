@@ -9,6 +9,8 @@ import "./App.css";
 
 function App() {
   const [user, setUser] = useState(() => getCurrentUser());
+  const [showLogin, setShowLogin] = useState(false);
+  const activePlayer = user || { username: "Guest" };
   // "start" | "playing" | "paused" | "gameover"
   const [gameState, setGameState] = useState("start");
   const [difficulty, setDifficulty] = useState("medium");
@@ -26,7 +28,7 @@ function App() {
   const [challengeCompleted, setChallengeCompleted] = useState(false);
 
   // Derived directly during render — no useEffect needed!
-  const bestScore = user ? getBestScore(user.username, difficulty) : 0;
+  const bestScore = getBestScore(activePlayer.username, difficulty);
 
   // Stable callback so ApiChallengePanel never re-fetches on score/life updates
   const handleSetChallenge = useCallback((newChallenge) => {
@@ -87,16 +89,22 @@ function App() {
     setTimeout(() => setGameState("playing"), 0);
   }
 
-  if (!user) {
-    return <LoginScreen setUser={setUser} />;
+ if (showLogin) {
+    return (
+      <LoginScreen
+        setUser={(loggedInUser) => {
+          setUser(loggedInUser);
+          setShowLogin(false);
+        }}
+      />
+    );
   }
-
   return (
     <div className="app-wrapper">
       <header className="hud-bar">
         <div>
           <strong>Purrfect Catch</strong> | <strong>Player:</strong>{" "}
-          {user.username} | <strong>Best ({difficulty}):</strong> {bestScore}
+          {activePlayer.username} | <strong>Best ({difficulty}):</strong> {bestScore}
         </div>
 
         <div className="hud-stats">
@@ -131,17 +139,27 @@ function App() {
           >
             🏆 Ranks
           </button>
-          <button
-            type="button"
-            className="btn btn-danger"
-            onClick={() => {
-              logOut();
-              setUser(null);
-              setGameState("start");
-            }}
-          >
-            Log out
-          </button>
+          {user ? (
+            <button
+              type="button"
+              className="btn btn-danger"
+              onClick={() => {
+                logOut();
+                setUser(null);
+                setGameState("start");
+              }}
+            >
+              Log out
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setShowLogin(true)}
+            >
+              Log in
+            </button>
+          )}
         </div>
       </header>
 
@@ -151,7 +169,7 @@ function App() {
         gameState={gameState}
         onStartGame={handleStartGame}
         onResumeGame={() => setGameState("playing")}
-        difficulty={difficulty}
+        difficulty={difficulty}  
         onChangeDifficulty={setDifficulty}
         score={score}
         onCatchFish={handleCatchFish}
@@ -163,7 +181,7 @@ function App() {
       <LeaderboardModal
         isOpen={showLeaderboard}
         onClose={() => setShowLeaderboard(false)}
-        currentUsername={user.username}
+        currentUsername={activePlayer.username}
         difficulty={difficulty}
       />
     </div>
